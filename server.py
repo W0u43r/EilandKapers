@@ -42,15 +42,14 @@ KAARTEN = [  # id, naam, uitleg, gewicht
     ('buit', 'Piratenbuit', '+70 goud', 2),
     ('matroos', 'Nieuwe matroos', '+1 bemanning', 2),
     ('wind', 'Gunstige wind', 'Kies zelf je volgende worp', 2),
-    ('kogel', 'Kanonskogel', '+1 in je volgende zeeslag', 2),
     ('kaart', 'Schatkaart', '+1 ster', 2),
     ('lek', 'Lek in het schip', '-30 goud', 2),
     ('mijn', 'Zeemijn', 'Leg hem in het geheim op een eigen vakje', 2),
 ]
-BEWAARKAARTEN = {'wind': 'Gunstige wind', 'kogel': 'Kanonskogel', 'mijn': 'Zeemijn'}
+BEWAARKAARTEN = {'wind': 'Gunstige wind', 'mijn': 'Zeemijn'}
 # Zeeslag (Kapitein): raad waar de aanval komt. De aanvaller kiest in het geheim waar hij
-# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, anders aanvaller +1
-# (zo wint de aanvaller ongeveer 44% van de gevechten, net als zonder raden 42%).
+# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: niemand iets. Op Stuurman staat de verdediger in 1 op 3
+# gevechten toevallig op de goede plek (+2). Zo wint de aanvaller 1 op 3 gevechten (bij gelijke bemanning).
 PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
@@ -134,6 +133,7 @@ class Spel:
         self.ronde = 1
         self.rondes = 12
         self.beurt = 0
+        self.start_beurt = 0
         self.keuze = None
         self.worp = 0
         self.kraken = None
@@ -438,10 +438,19 @@ class Spel:
             if self.niveau >= 2:
                 q['missies'] = [{'id': a, 'tekst': b, 'klaar': False} for a, b in missies[2 * k:2 * k + 2]]
         self.ronde = 1
-        self.beurt = 0
+        # Beginworp: iedereen gooit, de hoogste begint. Bij gelijk gooien alleen de hoogsten opnieuw.
+        kand, worpen = list(self.spelers), []
+        while len(kand) > 1 and len(worpen) < 8:
+            w = {q['pid']: random.randint(1, 6) for q in kand}
+            worpen.append(w)
+            hoog = max(w.values())
+            kand = [q for q in kand if w[q['pid']] == hoog]
+        eerste = kand[0] if len(kand) == 1 else random.choice(kand)
+        self.start_beurt = self.beurt = self.spelers.index(eerste)
         self.fase = 'gooien'
-        self.ev('beurt', pid=self.spelers[0]['pid'], ronde=1)
-        self.melding(f"Niveau {NIVEAUS[self.niveau]}. {self.spelers[0]['naam']} is aan de beurt.")
+        self.ev('beginworp', duur=2500 + sum(900 * len(w) + 1500 for w in worpen), worpen=worpen, winnaar=eerste['pid'])
+        self.ev('beurt', pid=eerste['pid'], ronde=1)
+        self.melding(f"Niveau {NIVEAUS[self.niveau]}. {eerste['naam']} gooide het hoogst en mag beginnen!")
 
     def gooi(self, p, wind):
         if self.fase != 'gooien':
@@ -506,8 +515,6 @@ class Spel:
                 opties.append(('m1', '1 matroos (30)'))
             if self.niveau >= 2 and p['goud'] >= 60 and p['bemanning'] < 7:
                 opties.append(('m2', '2 matrozen (60)'))
-            if p['goud'] >= 40 and self.niveau >= 2:
-                opties.append(('kogel', 'Kanonskogel (40)'))
             if p['goud'] >= MIJN_PRIJS and self.niveau >= 3:
                 opties.append(('mijn', f'Zeemijn ({MIJN_PRIJS})'))
             opties.append(('niets', 'Niets kopen'))
@@ -585,10 +592,6 @@ class Spel:
                 p['goud'] -= 40
                 p['kaarten'].append('wind')
                 t = 'koopt een Gunstige wind'
-            elif oid == 'kogel':
-                p['goud'] -= 40
-                p['kaarten'].append('kogel')
-                t = 'koopt een Kanonskogel'
             elif oid == 'mijn':
                 p['goud'] -= MIJN_PRIJS
                 p['kaarten'].append('mijn')
@@ -646,7 +649,7 @@ class Spel:
 
     def trek_kaart(self, p):
         p['kisten'] += 1
-        mag = [k for k in KAARTEN if not (k[0] in ('kogel', 'matroos') and self.niveau < 2) and not (k[0] == 'mijn' and self.niveau < 3)]
+        mag = [k for k in KAARTEN if not (k[0] == 'matroos' and self.niveau < 2) and not (k[0] == 'mijn' and self.niveau < 3)]
         kid, naam, uitleg, _ = random.choices(mag, weights=[k[3] for k in mag])[0]
         if kid == 'munten':
             p['goud'] += 40
@@ -687,7 +690,8 @@ class Spel:
         self.slag_nr += 1
         raden = self.niveau >= 3
         self.slag = {'nr': self.slag_nr, 'a': p['pid'], 'd': q['pid'], 'vakje': i,
-                     'stap': 'raden' if raden else 'gooien', 'keuze': {}, 'worp': {}, 'raad': None}
+                     'stap': 'raden' if raden else 'gooien', 'keuze': {}, 'worp': {},
+                     'raad': None if raden else ('d' if random.random() < 1 / 3 else None)}
         self.fase = 'zeeslag'
         self.ev('zeeslag', aanvaller=p['pid'], verdediger=q['pid'], vakje=i, raden=raden)
         if raden:
@@ -734,7 +738,7 @@ class Spel:
         if t['raad'] == 'd':
             self.melding(f"{d['naam']} raadt goed: de aanval komt aan de {PLEKKEN[ka].lower()}! {d['naam']} krijgt +2. Gooi allebei!")
         else:
-            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. {a['naam']} krijgt +1. Gooi allebei!")
+            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. Mis geraden, niemand krijgt iets. Gooi allebei!")
         self.zet_wekker()
 
     def slag_gooi(self, p):
@@ -777,22 +781,14 @@ class Spel:
         basistol = EILANDEN[eiland_van(i)][1]
         was_koploper = self.niveau >= 3 and self.koploper() == q['pid']
         plus_a, plus_d = [], []  # (reden, punten) om op de tv te laten zien
-        if 'kogel' in p['kaarten']:
-            p['kaarten'].remove('kogel')
-            plus_a.append(('Kanonskogel', 1))
         if v['niveau'] == 2:
             plus_d.append(('Fort', 1))
-        if 'kogel' in q['kaarten']:
-            q['kaarten'].remove('kogel')
-            plus_d.append(('Kanonskogel', 1))
         if p['bemanning'] > q['bemanning']:
             plus_a.append(('Meer bemanning', 1))
         elif q['bemanning'] > p['bemanning']:
             plus_d.append(('Meer bemanning', 1))
-        if raad == 'a':
-            plus_a.append(('Goed aangevallen', 1))
-        elif raad == 'd':
-            plus_d.append(('Goed geraden', 2))
+        if raad == 'd':
+            plus_d.append(('Goed geraden' if self.niveau >= 3 else 'Op de goede plek', 2))
         ta = a + sum(n for _, n in plus_a)
         td = d + sum(n for _, n in plus_d)
         gevolgen = []
@@ -856,7 +852,7 @@ class Spel:
             if v['eigenaar'] == cur['pid']:
                 v['schild'] = False
         self.beurt = (self.beurt + 1) % len(self.spelers)
-        if self.beurt == 0:
+        if self.beurt == self.start_beurt:  # iedereen is geweest: nieuwe ronde
             self.ronde += 1
             if self.ronde > self.rondes:
                 if self.niveau < 2:

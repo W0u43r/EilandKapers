@@ -9,7 +9,7 @@ De spelleider kiest in de lobby een niveau. Begin met Scheepsmaatje en ga een ni
 | Niveau | Wat zit erin |
 |---|---|
 | **1 · Scheepsmaatje** | Gooien, vakjes kopen, tol betalen, schatkist, storm en markt (Gunstige wind). Geen bemanning, zeeslagen, missies, havens, forts of kraken. |
-| **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), plunderen en veroveren, Kanonskogel, Eilandheer, 2 geheime missies en de kraken-finale. |
+| **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), plunderen en veroveren, Eilandheer, 2 geheime missies en de kraken-finale. |
 | **3 · Kapitein** | Alles: daarbij ook raden waar de aanval komt, zeemijnen, de koploper-premie en de inhaalhulp. |
 
 Hieronder staat bij elke regel vanaf welk niveau hij meedoet. Staat er niets bij, dan hoort hij bij alle niveaus.
@@ -19,6 +19,8 @@ Hieronder staat bij elke regel vanaf welk niveau hij meedoet. Staat er niets bij
 Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af: ook wie geen goud meer heeft, speelt gewoon door.
 
 ## Begin
+
+- **Wie begint?** Bij de start gooit iedereen op de tv een dobbelsteen. Wie het hoogst gooit, begint. Bij gelijk gooien alleen de hoogsten nog een keer.
 
 - Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 8).
 - *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad of iPhone.
@@ -62,16 +64,18 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
    - **Water van een ander**: betaal tol. *(Vanaf Stuurman)* of **val aan**.
    - **Schatkist**: trek een kaart.
    - **Storm**: 40 goud betalen. *(Vanaf Stuurman)* of 1 bemanningslid verliezen.
-   - **Markt**: *(Scheepsmaatje)* Gunstige wind (40 goud). *(Vanaf Stuurman)* matrozen (30 goud per stuk) en een Kanonskogel (40 goud). *(Kapitein)* Zeemijn (50 goud).
+   - **Markt**: *(Scheepsmaatje)* Gunstige wind (40 goud). *(Vanaf Stuurman)* matrozen (30 goud per stuk). *(Kapitein)* Zeemijn (50 goud).
 
 ## Zeeslag *(vanaf Stuurman)*
 
 1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad of iPhone een plek op het schip: **voorkant**, **midden** of **achterkant**.
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
-   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+1**. Zo heeft de aanvaller ongeveer evenveel kans als zonder raden.
+   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: niemand krijgt iets.
+   - *(Stuurman)* Daar wordt niet geraden: in 1 op de 3 gevechten staat de verdediger toevallig op de goede plek en krijgt hij **+2**.
+   - Zo wint de aanvaller 1 op de 3 gevechten (bij evenveel bemanning, zonder fort).
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
 2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
-3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** voor een Kanonskogel.
+3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger).
 4. **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
 5. De tv laat rustig zien hoe het optelt, wie er wint en wat er gebeurt.
 
@@ -94,7 +98,7 @@ Heb je 3 of meer vakjes bij hetzelfde eiland, dan ben je daar **Eilandheer**: du
 
 ## Schatkistkaarten
 
-Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp), *(vanaf Stuurman)* **Kanonskogel** (+1 in je volgende zeeslag) en *(Kapitein)* **Zeemijn**.
+Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp) en *(Kapitein)* **Zeemijn**.
 
 ## Zeemijnen *(Kapitein)*
 
