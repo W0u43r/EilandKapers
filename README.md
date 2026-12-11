@@ -6,13 +6,15 @@ Een zelfbedacht piratenbordspel voor 2 tot 4 spelers (vanaf ongeveer 9 jaar), ee
 
 ### Snelste manier: de Mac-app
 
-Dubbelklik op **Eilandkapers.app** in deze map. De app start de server en opent het bord op volledig scherm in Chrome. Sluit het bord met **Cmd+Q**; dan stopt de server ook. Sleep de app vanuit deze map naar het Dock om hem daar te bewaren. Laat de app wel in deze map staan, want hij zoekt `server.py` ernaast. Het logboek staat in `~/Library/Logs/Eilandkapers.log`.
+Dubbelklik op **Eilandkapers.app** in deze map. De app start de server en toont het bord in een eigen venster op volledig scherm, met geluid. Sluit het spel met **Cmd+Q**; dan stopt de server ook. Herladen kan met **Cmd+R**. Zolang de app open is, gaat het scherm niet op zwart. Klik met de rechtermuisknop op het icoon in het Dock en kies **Opties → Houd in Dock** om hem daar te bewaren. Laat de app wel in deze map staan, want hij zoekt `server.py` ernaast. Het logboek staat in `~/Library/Logs/Eilandkapers.log`.
+
+De app is gemaakt in Swift (`mac-app/main.swift`). Opnieuw bouwen: `mac-app/bouw.sh`.
 
 Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent.
 
 ### Geluid
 
-Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Opent het bord niet via de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
+Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
 
 ### Met de hand
 
@@ -37,7 +39,7 @@ De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C
 - `tv.html`: het bord op de tv, de realistische 3D-versie.
 - `speler.html`: het scherm op de iPad van elke speler.
 - `spelregels.md`: de volledige spelregels.
-- `Eilandkapers.app`: Mac-app die de server start en het bord op volledig scherm opent.
+- `Eilandkapers.app`: Mac-app die de server start en het bord op volledig scherm toont; bron in `mac-app/`.
 - `icoon/`: het piratenicoon (SVG-bron en PNG's) en de app-instellingen voor het beginscherm (`manifest-*.json`).
 - `ontwerp-3d.html`, `ontwerp-3d-realistisch.html`, `ontwerpen.html`: de eerdere ontwerpschetsen.
 - `lib/`: Three.js r128 met losse onderdelen (water, lucht, nabewerking) en een QR-code-bibliotheek (MIT). In `lib/Water.js` is de luchtspiegeling gehalveerd.
