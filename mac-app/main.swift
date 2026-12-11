@@ -120,6 +120,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc func herlaad() { web.load(URLRequest(url: bordURL)) }
 
+    // AirPlay kan een app niet zelf starten; dit opent de beeldscherminstellingen,
+    // waar je onder 'Voeg toe' / '+' je Apple TV of AirPlay-tv kiest.
+    @objc func airplay() {
+        let urls = ["x-apple.systempreferences:com.apple.Displays-Settings.extension",
+                    "x-apple.systempreferences:com.apple.preference.displays"]
+        for u in urls {
+            if let url = URL(string: u), NSWorkspace.shared.open(url) { return }
+        }
+    }
+
+    // Zet het bord op het andere scherm (bijvoorbeeld de tv via AirPlay) en maak het daar volledig.
+    @objc func naarAnderScherm() {
+        let schermen = NSScreen.screens
+        guard schermen.count > 1 else {
+            let a = NSAlert()
+            a.messageText = "Er is maar één scherm"
+            a.informativeText = "Kies eerst je tv via Beeld > AirPlay naar tv… en zet hem op 'Gebruik als apart beeldscherm'."
+            a.runModal()
+            return
+        }
+        let nu = window.screen ?? schermen[0]
+        let doel = schermen.first(where: { $0 != nu }) ?? schermen[0]
+        let verplaats = {
+            self.window.setFrame(doel.visibleFrame, display: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.window.toggleFullScreen(nil) }
+        }
+        if window.styleMask.contains(.fullScreen) {
+            window.toggleFullScreen(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: verplaats)
+        } else {
+            verplaats()
+        }
+    }
+
     func maakMenu() {
         let hoofd = NSMenu()
         let appItem = NSMenuItem(); hoofd.addItem(appItem)
@@ -134,6 +168,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         beeld.addItem(withTitle: "Herlaad het bord", action: #selector(herlaad), keyEquivalent: "r")
         let vol = NSMenuItem(title: "Volledig scherm", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         vol.keyEquivalentModifierMask = [.command, .control]; beeld.addItem(vol)
+        beeld.addItem(.separator())
+        let ap = NSMenuItem(title: "AirPlay naar tv…", action: #selector(airplay), keyEquivalent: "a")
+        ap.keyEquivalentModifierMask = [.command, .shift]; beeld.addItem(ap)
+        let ander = NSMenuItem(title: "Zet het bord op het andere scherm", action: #selector(naarAnderScherm), keyEquivalent: "t")
+        ander.keyEquivalentModifierMask = [.command, .shift]; beeld.addItem(ander)
         beeldItem.submenu = beeld
         NSApp.mainMenu = hoofd
     }
