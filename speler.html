@@ -20,7 +20,7 @@
 :root{color-scheme:light;--sun:#ffd23f;--c:#ffd23f;--paneel:#0f6a8f;--vak:#1b7fa6;--knop:#2b93ba;--knopr:#0b4a64}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%}
-body{min-height:100vh;min-height:100dvh}
+body{min-height:100dvh}
 html{background:#1aa3c9}
 /* Dichte strook achter de klok en batterij, zodat de pagina daar niet doorheen schijnt bij scrollen. */
 body::before{content:"";position:fixed;z-index:100;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1aa3c9;pointer-events:none}
@@ -30,7 +30,7 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 .kol2:not(:has(> :not([hidden]))){display:none}
 /* iPad (breed scherm): twee kolommen, links het spel, rechts kaarten, kapiteins en spelleider */
 @media (min-width:900px){
-  .app{max-width:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;min-height:100vh;min-height:100dvh}
+  .app{max-width:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;min-height:100dvh}
   .logo,#conn{grid-column:1/-1}
   .logo{font-size:40px;margin:0}
   .kol1{grid-column:1}.kol2{grid-column:2}
@@ -51,6 +51,14 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
   .stats div{padding:8px 12px}
   .ronde{margin:-4px 0 0}
   .ander div{padding:6px 12px}
+  /* lobby: links de kapiteins, rechts niveau, rondes en start */
+  .app:has(#v-lobby:not([hidden])) .kol1{grid-column:1/-1;width:100%}
+  #v-lobby{grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}
+  #v-lobby>*{grid-column:1}
+  #v-lobby>#l-host{grid-column:2;grid-row:1/span 5}
+  #l-niveau button{padding:8px 14px;min-height:54px}
+  #l-rondes{grid-template-columns:repeat(4,1fr)!important}
+  #l-host h2{margin-bottom:8px}
 }
 /* Spelleider: achter één knop, opent als venster over het spel */
 .leider-ov{position:fixed;inset:0;z-index:60;background:rgba(3,30,45,.6);display:grid;place-items:center;padding:20px}
@@ -59,7 +67,7 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 .leider-kop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .leider-kop h2{margin:0}
 .leider-kop button{border:0;border-radius:12px;background:var(--knop);color:#fff;font:600 18px Fredoka,sans-serif;padding:8px 14px;box-shadow:0 4px 0 var(--knopr);cursor:pointer}
-#b-leider{background:#0b4a64;color:#fff;box-shadow:0 5px 0 #062f40;font-size:19px;min-height:52px}
+#b-leider,#b-leider2{background:#0b4a64;color:#fff;box-shadow:0 5px 0 #062f40;font-size:19px;min-height:52px}
 /* Zeeslag */
 .ch button.plek,.ch button.plek:first-child{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f;min-height:96px;font-size:24px}
 .ch button.plek svg{display:block;margin:0 auto 4px;width:72px;height:30px}
@@ -188,6 +196,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     </div>
     <p class="small" id="l-wacht"></p>
     <button type="button" class="btn zacht" id="b-wijzig">Naam of kleur wijzigen</button>
+    <button type="button" class="btn" id="b-leider2" hidden>Spelleider: geluid en spelregels</button>
   </section>
 
   <section id="v-spel" hidden>
@@ -343,6 +352,7 @@ $('b-verleng').addEventListener('click',()=>stuur({type:'verleng'},'f-leider'));
 // ---- spelen ----
 $('b-gooi').addEventListener('click',()=>{$('b-gooi').disabled=true;stuur({type:ikGooiSlag()?'slaggooi':'gooi'},'f-spel');});
 $('b-leider').addEventListener('click',()=>{leiderOpen=true;render();});
+$('b-leider2').addEventListener('click',()=>{leiderOpen=true;render();});
 $('b-leider-dicht').addEventListener('click',()=>{leiderOpen=false;render();});
 $('leider-ov').addEventListener('click',e=>{if(e.target===$('leider-ov')){leiderOpen=false;render();}});
 let leiderOpen=false;
@@ -372,7 +382,7 @@ function show(id){for(const v of ['v-join','v-lobby','v-spel','v-kraken','v-eind
 function render(){
   if(!S)return;
   const me=ik();
-  const leider=!!(me&&!wijzig&&S.ik&&S.ik.host&&S.geluid);$('b-leider').hidden=!leider;if(!leider)leiderOpen=false;$('leider-ov').hidden=!leiderOpen;
+  const leider=!!(me&&!wijzig&&S.ik&&S.ik.host&&S.geluid);$('b-leider').hidden=!leider||S.fase==='lobby';$('b-leider2').hidden=!leider||S.fase!=='lobby';if(!leider)leiderOpen=false;$('leider-ov').hidden=!leiderOpen;
   if(leider){$('g-muziek').classList.toggle('aan',S.geluid.muziek);$('g-effecten').classList.toggle('aan',S.geluid.effecten);$('b-verleng').hidden=!['gooien','keuze'].includes(S.fase)||S.rondes>=60;
     $('eind-knoppen').hidden=['lobby','einde'].includes(S.fase);
     const rg=S.regels!==null&&S.regels!==undefined;$('rg-open').hidden=rg;$('rg-blader').hidden=!rg;
