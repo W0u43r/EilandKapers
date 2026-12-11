@@ -25,6 +25,11 @@ if [ ! -f "$MAP/server.py" ]; then
   exit 1
 fi
 
+# macOS start deze app soms via Rosetta (Intel-vertaling). Chrome moet op een
+# Apple-chip-Mac native draaien, anders is het 3D-bord veel te traag.
+NATIEF=()
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then NATIEF=(arch -arm64); fi
+
 GESTART=""
 stop() { if [ -n "$GESTART" ]; then kill "$GESTART" 2>/dev/null; fi; }
 trap stop EXIT INT TERM
@@ -33,7 +38,7 @@ trap stop EXIT INT TERM
 if ! curl -s -o /dev/null -m 1 "$URL"; then
   if [ -z "$PY" ]; then melding "Python 3 ontbreekt op deze Mac."; exit 1; fi
   echo "--- $(date) Eilandkapers start ---" >>"$LOG"
-  (cd "$MAP" && POORT="$POORT" exec "$PY" -u server.py >>"$LOG" 2>&1) &
+  (cd "$MAP" && POORT="$POORT" exec "${NATIEF[@]}" "$PY" -u server.py >>"$LOG" 2>&1) &
   GESTART=$!
   for i in $(seq 1 50); do
     curl -s -o /dev/null -m 1 "$URL" && break
@@ -50,7 +55,7 @@ if [ -n "$EK_TEST" ]; then sleep "$EK_TEST"; exit 0; fi
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 if [ -x "$CHROME" ]; then
   # Een eigen Chrome-profiel, zodat dit venster los staat van je gewone Chrome.
-  "$CHROME" --user-data-dir="$HOME/Library/Application Support/Eilandkapers/Chrome" \
+  "${NATIEF[@]}" "$CHROME" --user-data-dir="$HOME/Library/Application Support/Eilandkapers/Chrome" \
     --app="$URL" --kiosk --no-first-run --no-default-browser-check \
     --disable-features=Translate --disable-session-crashed-bubble >>"$LOG" 2>&1
 else
