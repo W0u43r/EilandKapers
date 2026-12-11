@@ -23,9 +23,12 @@ html,body{margin:0;min-height:100%}
 body{min-height:100dvh}
 html{background:#1aa3c9}
 /* Dichte strook achter de klok en batterij, zodat de pagina daar niet doorheen schijnt bij scrollen. */
-body::before{content:"";position:fixed;z-index:100;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1aa3c9;pointer-events:none}
+/* Bovenaan ligt de wazige balk van de iPad (klok, batterij, Safari). Die strook houden we leeg en effen,
+   zodat er nooit tekst onder komt te staan. */
+:root{--boven:calc(env(safe-area-inset-top,0px) + 30px)}
+body::before{content:"";position:fixed;z-index:100;top:0;left:0;right:0;height:var(--boven);background:#1aa3c9;pointer-events:none}
 body{font:18px/1.4 Fredoka,system-ui,sans-serif;color:#fff;background:linear-gradient(170deg,#1aa3c9,#0a5f82 55%,#08506e) fixed;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-.app{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:14px;align-items:start}
+.app{max-width:760px;margin:0 auto;padding:calc(var(--boven) + 8px) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:14px;align-items:start}
 section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 .kol2:not(:has(> :not([hidden]))){display:none}
 /* iPad (breed scherm): twee kolommen, links het spel, rechts kaarten, kapiteins en spelleider */
@@ -43,7 +46,7 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 }
 /* iPad liggend: alles past zonder scrollen */
 @media (min-width:900px) and (orientation:landscape){
-  .app{gap:10px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .app{gap:10px;padding-top:calc(var(--boven) + 6px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
   .logo{font-size:30px}
   section,.kol1,.kol2{gap:10px}
   .act .btn{min-height:96px;font-size:40px}.die{width:96px;height:96px;padding:14px}
@@ -81,7 +84,8 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 .kaartje .vk.kies rect{stroke:#fff;stroke-width:3;animation:knip 1s ease-in-out infinite}
 @keyframes knip{50%{stroke:#ffd23f}}
 .kaartje text{font:600 13px Fredoka,sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}
-.logo{margin:6px 0 0;text-align:center;font-weight:700;font-size:44px;line-height:1;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
+.app:has(#v-spel:not([hidden])) .logo,.app:has(#v-kraken:not([hidden])) .logo,.app:has(#v-einde:not([hidden])) .logo{display:none}
+.logo{margin:0;text-align:center;font-weight:700;font-size:44px;line-height:1;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
 .box{background:var(--paneel);box-shadow:0 3px 0 rgba(0,0,0,.18);border-radius:20px;padding:16px}
 h2{margin:0 0 10px;font-size:20px}
 label{display:block;font-size:16px;opacity:.9;margin-bottom:6px}
