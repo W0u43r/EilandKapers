@@ -76,6 +76,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .hint2{margin:1rem 0 0;font-size:1.1rem;color:#33505b}
 .kp{position:absolute;left:50%;top:1rem;transform:translateX(-50%);display:none;background:rgba(40,12,70,.88);color:#fff;border-radius:1.4rem;padding:.9rem 1.6rem;text-align:center}
 .kp.on{display:block}
+.kwal{position:absolute;right:1rem;bottom:1rem;z-index:6;background:rgba(5,35,50,.8);color:#fff;border-radius:999px;padding:.4rem 1rem;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}
+.kwal.on{opacity:1}
 .tp{background:rgba(107,50,6,.9)}
 .tac{display:inline-block;margin-top:.3rem;background:#ffd23f;color:#5a2a00;border-radius:999px;padding:.1rem .7rem;font-weight:700;font-size:1.05rem}
 .tac.wint{background:#3ccf6e;color:#073b1b}
@@ -115,6 +117,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 </head>
 <body>
 <div class="stage" id="stage"><canvas id="cv" aria-label="3D speelbord van Eilandkapers"></canvas>
+  <div class="kwal" id="kwal"></div>
   <div class="hud" id="hud">
     <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
     <div class="pls" id="pls"></div>
@@ -908,10 +911,46 @@ function connect(){
 }
 
 // size
-// Teken nooit meer dan ongeveer 1,5 keer Full HD aan pixels: grote of 5K-schermen worden anders te zwaar.
-const BUDGET=1920*1080*1.5;let prMax=2;
-const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const pr=Math.max(.5,Math.min(window.devicePixelRatio||1,prMax,Math.sqrt(BUDGET/(w*h))));R.setPixelRatio(pr);R.setSize(w,h,false);comp.setPixelRatio(pr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();tiltH.uniforms.delta.value.set(1/(w*pr),0);tiltV.uniforms.delta.value.set(0,1/(h*pr));});
+// Beeldkwaliteit past zich aan de snelheid aan. Het bord meet steeds hoe vloeiend het loopt
+// (bijvoorbeeld via AirPlay naar de tv) en zet zichzelf een stand lichter als het hapert.
+// Stand 0 = mooist, 3 = snelst. Toets Q wisselt met de hand (Q nog eens = weer automatisch).
+const STANDEN=[
+  {naam:'Mooi',      budget:1920*1080*1.5, msaa:4, schaduw:2048, gloed:true,  tilt:true},
+  {naam:'Normaal',   budget:1920*1080,     msaa:2, schaduw:1024, gloed:true,  tilt:true},
+  {naam:'Snel',      budget:1280*720,      msaa:0, schaduw:1024, gloed:false, tilt:true},
+  {naam:'Heel snel', budget:960*540,       msaa:0, schaduw:0,    gloed:false, tilt:false},
+];
+let stand=0,handStand=null;
+function maat(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const st=STANDEN[stand];
+  const pr=Math.max(.5,Math.min(window.devicePixelRatio||1,2,Math.sqrt(st.budget/(w*h))));
+  R.setPixelRatio(pr);R.setSize(w,h,false);comp.setPixelRatio(pr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+  tiltH.uniforms.delta.value.set(1/(w*pr),0);tiltV.uniforms.delta.value.set(0,1/(h*pr));}
+function zetStand(n,melden){
+  stand=Math.max(0,Math.min(STANDEN.length-1,n));const st=STANDEN[stand];
+  for(const t of [comp.renderTarget1,comp.renderTarget2])if(t&&'samples' in t&&t.samples!==st.msaa){t.samples=st.msaa;t.dispose();}
+  bloom.enabled=st.gloed;tiltH.enabled=tiltV.enabled=st.tilt;
+  R.shadowMap.enabled=st.schaduw>0;
+  if(st.schaduw&&sun.shadow.mapSize.x!==st.schaduw){sun.shadow.mapSize.set(st.schaduw,st.schaduw);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  S.traverse(o=>{if(o.material){for(const m of [].concat(o.material))m.needsUpdate=true;}});
+  maat();
+  if(melden){const el=$('kwal');el.textContent=`Beeld: ${st.naam}${handStand===null?' (automatisch)':''}`;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2500);}
+}
+let laatsteMaat='';
+const ro=new ResizeObserver(()=>{const m=stage.clientWidth+'x'+stage.clientHeight+'@'+(window.devicePixelRatio||1);
+  // ander scherm of andere grootte (bijv. naar de tv gesleept): opnieuw proberen vanaf de mooiste stand
+  if(m!==laatsteMaat&&laatsteMaat&&handStand===null){laatsteMaat=m;zetStand(0,false);meet.reset();return;}
+  laatsteMaat=m;maat();});
 ro.observe(stage);
+addEventListener('keydown',e=>{if(e.key!=='q'&&e.key!=='Q')return;
+  if(handStand===null)handStand=(stand+1)%STANDEN.length;else{handStand++;if(handStand>=STANDEN.length)handStand=null;}
+  zetStand(handStand===null?0:handStand,true);meet.reset();});
+// meting: echte tijd tussen beelden, over blokken van 2 seconden
+const meet={t0:0,n:0,reset(){this.t0=0;this.n=0;},
+  tel(now){if(document.hidden||handStand!==null){this.reset();return;}
+    if(!this.t0){this.t0=now;this.n=0;return;}this.n++;const dur=now-this.t0;if(dur<2000)return;
+    const fps=this.n*1000/dur;this.t0=now;this.n=0;
+    // alleen lichter maken, niet vanzelf terug: anders wisselt het beeld steeds heen en weer
+    if(fps<45&&stand<STANDEN.length-1)zetStand(stand+1,true);}};
 
 // loop
 const clock=new THREE.Clock(),pv=new THREE.Vector3();
@@ -939,10 +978,9 @@ function frame(){
   for(const l of lbls){pv.copy(l.p).project(cam);l.e.style.left=((pv.x+1)/2*w)+'px';l.e.style.top=((1-pv.y)/2*h)+'px';l.e.style.opacity=pv.z<1?1:0;}
   for(const f of floaters){pv.copy(f.p).project(cam);f.el.style.left=((pv.x+1)/2*w)+'px';f.el.style.top=((1-pv.y)/2*h)+'px';}
   comp.render(dt);
-  if(!document.hidden&&perf.n<600){perf.n++;perf.sum+=dt;if(perf.n===240&&perf.sum/240>.045&&!perf.low){perf.low=true;prMax=Math.min(1,Math.sqrt(BUDGET/2/(stage.clientWidth*stage.clientHeight)));ro.disconnect();ro.observe(stage);}}
+  meet.tel(now);
   requestAnimationFrame(frame);
 }
-const perf={n:0,sum:0,low:false};
 applySky();regenEnv();connect();
 requestAnimationFrame(frame);
 setTimeout(()=>{const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),700);},500);

@@ -16,6 +16,10 @@ Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginsche
 
 Kies in de app **Beeld > AirPlay naar tv…** (Shift+Cmd+A). Dat opent de beeldscherminstellingen van de Mac; kies daar je Apple TV of AirPlay-tv en zet hem op *Gebruik als apart beeldscherm*. Kies daarna **Beeld > Zet het bord op het andere scherm** (Shift+Cmd+T): het bord springt naar de tv en gaat daar volledig scherm. Een app kan AirPlay zelf niet aanzetten; dat blijft één keer kiezen in de instellingen of via het Bedieningspaneel > Scherm-synchronisatie.
 
+Hapert het bord (bijvoorbeeld via AirPlay)? Het meet zelf hoe vloeiend het loopt en schakelt dan een stand lichter: Mooi, Normaal, Snel of Heel snel. Rechtsonder zie je kort welke stand het kiest. Met de toets **Q** kies je zelf een stand; druk zo vaak tot er weer *automatisch* staat.
+
+Voor AirPlay helpt het ook om in de beeldscherminstellingen bij de Apple TV de resolutie op **1080p** te zetten in plaats van 4K.
+
 ## Geluid
 
 Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
