@@ -50,6 +50,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
 .ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,35,50,.42);pointer-events:auto}
 .ov.on{display:grid}
+#regels{z-index:5;background:rgba(5,35,50,.6)}
+.rg{width:min(60rem,88vw);color:#3a2410;background:linear-gradient(#fff8e6,#f6e6bf)!important;border:.35rem solid #c4882f}
+.rg-kop{display:flex;align-items:center;gap:1rem;margin-bottom:.6rem}
+.rg-kop span{background:#c4620f;color:#fff;border-radius:999px;padding:.2rem .8rem;font-weight:700;font-size:1.1rem;white-space:nowrap}
+.rg-kop h1{margin:0;font-size:2.6rem}
+.rg-tekst{font-size:1.55rem;line-height:1.45}
+.rg-tekst ul{margin:.3rem 0;padding-left:1.4rem}.rg-tekst li{margin:.35rem 0}
+.rg-tekst b{color:#8a3a00}
+.rg-tekst table{border-collapse:collapse;width:100%;margin:.4rem 0}.rg-tekst td,.rg-tekst th{padding:.3rem .7rem;text-align:left;border-bottom:2px solid #e3cf9f}
+.rg-tekst .dot{display:inline-block;width:1rem;height:1rem;border-radius:50%;margin-right:.5rem;vertical-align:-.1rem}
+.rg-rps{display:flex;justify-content:center;gap:.6rem;align-items:center;font-size:1.25rem;font-weight:700;margin:.6rem 0;white-space:nowrap}
+.rg-rps i{font-style:normal;background:#ffd23f;color:#5a2a00;border-radius:999px;padding:.3rem 1rem}
 .panel{background:rgba(255,255,255,.96);border-radius:2rem;padding:2rem 2.4rem;box-shadow:0 30px 60px -25px rgba(0,0,0,.6);max-width:min(64rem,90vw)}
 .logo{margin:0;font-size:4.4rem;line-height:1;text-align:center}
 .lead{text-align:center;font-size:1.35rem;margin:.9rem 0 1.4rem;color:#33505b}
@@ -122,6 +134,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
       <p class="hint2" id="lh"></p>
     </div></div>
   </div></div>
+  <div class="ov" id="regels"><div class="panel rg"><div class="rg-kop"><span id="rg-nr"></span><h1 class="logo" id="rg-titel"></h1></div><div class="rg-tekst" id="rg-tekst"></div><p class="hint2" style="text-align:center">De spelleider bladert op de iPad.</p></div></div>
   <div class="ov" id="einde"><div class="panel">
     <h1 class="logo">Eindstand</h1>
     <ol class="uit" id="uit"></ol>
@@ -755,6 +768,20 @@ function renderLobby(s){
   $('ll').innerHTML=li.join('');
   $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de iPad.`;
 }
+const REGELS=[
+ ['Het doel',`<ul><li>Jullie zijn piratenkapiteins. Verzamel de meeste <b>sterren</b> voor de laatste ronde voorbij is.</li><li>Iedereen begint in de <b>Thuishaven</b> met <b>300 goud</b> en <b>4 bemanningsleden</b>.</li><li>Iedereen heeft een <b>geheime missie</b> op de eigen iPad.</li><li>Niemand valt af: ook zonder goud speel je gewoon door.</li></ul>`],
+ ['Een beurt',`<ul><li><b>Gooi</b> op je iPad en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: +50 goud. Precies erop landen: nog eens +50.</li><li><b>Vrij water</b>: kopen of doorvaren.</li><li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>!</li></ul>`],
+ ['De eilanden',`<table><tr><th>Eiland</th><th>Vakjes</th><th>Prijs</th><th>Tol</th></tr><tr><td><span class="dot" style="background:#3fb34f"></span>Palmeiland</td><td>1 – 5</td><td>60</td><td>20</td></tr><tr><td><span class="dot" style="background:#8e5bd6"></span>Spookeiland</td><td>7 – 11</td><td>80</td><td>30</td></tr><tr><td><span class="dot" style="background:#ff6a2b"></span>Vulkaaneiland</td><td>13 – 17</td><td>100</td><td>40</td></tr><tr><td><span class="dot" style="background:#4fc3ee"></span>IJseiland</td><td>19 – 23</td><td>120</td><td>50</td></tr></table><ul><li><b>Schatkist</b> (6): trek een kaart. <b>Storm</b> (12): betaal 40 goud of verlies 1 matroos. <b>Markt</b> (18): koop matrozen, een Kanonskogel of een Zeemijn.</li><li>Heb je 3 vakjes bij één eiland? Dan ben je <b>Eilandheer</b>: dubbele tol en +2 sterren.</li></ul>`],
+ ['De zeeslag',`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een tactiek op je iPad:</li></ul><div class="rg-rps"><i>Kanonnen</i>wint van<i>Enteren</i>wint van<i>Ontwijken</i>wint van<i>Kanonnen</i></div><ul><li>Winnende tactiek: <b>+2</b> bij de dobbelsteen.</li><li>Dan gooien jullie allebei. Een fort en een Kanonskogel geven elk +1.</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`],
+ ['Plunderen en veroveren',`<ul><li>Eerste keer winnen: je <b>plundert</b> en pakt goud.</li><li>Nog een keer winnen op hetzelfde vakje: je <b>verovert</b> het!</li><li>Verlies je: 1 bemanningslid kwijt en je betaalt toch de tol.</li><li>Een vakje dat net is aangevallen, krijgt een <b>schild</b>.</li><li>Versla je de <b>koploper</b>, dan krijg je +1 ster extra.</li></ul>`],
+ ['Kaarten en zeemijnen',`<ul><li><b>Gunstige wind</b>: kies zelf wat je gooit.</li><li><b>Kanonskogel</b>: +1 in je volgende zeeslag.</li><li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje. Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li><li>Wie de minste sterren heeft, mag elke beurt één keer <b>opnieuw gooien</b>.</li></ul>`],
+ ['Sterren tellen',`<ul><li><b>1 ster</b> per vakje, +1 voor een haven, +2 voor een fort.</li><li><b>+2</b> per eiland waar je Eilandheer bent.</li><li><b>+3</b> voor je geheime missie.</li><li>Losse sterren uit de schatkist, de koploper-premie en de kraken.</li></ul>`],
+ ['De kraken-finale',`<ul><li>Na de laatste ronde komt de <b>kraken</b>!</li><li>Iedereen kiest in het geheim hoeveel bemanning hij stuurt.</li><li>Samen sterk genoeg: iedereen die meedeed +1 ster, wie het meest stuurde +3.</li><li>Wint de kraken, dan steelt hij van iedereen 50 goud.</li><li>Wie dan het meeste goud heeft: +2 sterren. <b>De meeste sterren wint!</b></li></ul>`],
+];
+function renderRegels(s){
+  const pg=s.regels,aan=pg!==null&&pg!==undefined&&REGELS[pg];$('regels').classList.toggle('on',!!aan);if(!aan)return;
+  $('rg-nr').textContent=`${pg+1} / ${REGELS.length}`;$('rg-titel').textContent=REGELS[pg][0];$('rg-tekst').innerHTML=REGELS[pg][1];
+}
 function renderTactiek(s){
   const t=s.tactiek;$('tp').classList.toggle('on',!!t);if(!t)return;
   $('tl').innerHTML=[t.aanvaller,t.verdediger].map(id=>{const p=P(s,id);return `<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)} ${t.klaar.includes(id)?'✓':'…'}</li>`;}).join('');
@@ -777,7 +804,7 @@ function apply(s){
   syncShips(s.spelers);
   const kl={};for(const p of s.spelers)kl[p.pid]=p.kleur;
   s.vakjes.forEach((v,i)=>{if(KIND[i])return;setTile(i,v.eigenaar?kl[v.eigenaar]||null:null,v.niveau,false);setShield(i,v.schild);});
-  renderPlayers(s);renderLobby(s);renderKraken(s);renderTactiek(s);renderEinde(s);
+  renderPlayers(s);renderLobby(s);renderKraken(s);renderTactiek(s);renderEinde(s);renderRegels(s);
   syncTime(s,2500);
   stilMuziek(s.fase==='kraken');
   if(s.fase==='kraken')krakenUp();else if(krUp&&s.fase!=='einde')krakenDown();
@@ -866,6 +893,7 @@ function connect(){
   es.onopen=()=>{fails=0;$('conn').classList.remove('on');};
   es.onerror=()=>{if(++fails>1)$('conn').classList.add('on');};
   es.onmessage=ev=>{const d=JSON.parse(ev.data);
+    if(d.staat)renderRegels(d.staat);
     if(d.begin){epoch++;Q.length=0;state=state||d.staat;timeGoal=timeFor(d.staat);setTime(timeGoal,10);apply(d.staat);return;}
     Q.push(d);pump();};
 }

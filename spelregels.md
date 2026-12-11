@@ -13,6 +13,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 - De eerste speler die meedoet, is de **spelleider**. Die kiest het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
 - Duurt het toch te kort? De spelleider kan tijdens het spel op de iPad steeds 5 rondes bijzetten (tot maximaal 60).
 - De spelleider zet op de iPad ook de muziek en de geluidseffecten op de tv aan of uit.
+- De spelleider kan op elk moment de spelregels op de tv zetten en er op de iPad doorheen bladeren.
 
 ## Het bord
 

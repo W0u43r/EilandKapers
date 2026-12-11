@@ -30,7 +30,8 @@ input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:1
 .kl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
 .kl button{height:64px;border-radius:16px;border:4px solid transparent;background:var(--k);cursor:pointer;font:600 16px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .kl button.on{border-color:#fff;transform:scale(1.06)}
-.kl button:disabled{opacity:.3}
+.kl button:disabled,#rg-blader button:disabled{opacity:.3}
+#rg-blader button{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
 .btn{display:block;width:100%;min-height:60px;border:0;border-radius:18px;cursor:pointer;font:700 24px Fredoka,sans-serif;background:linear-gradient(#ffd23f,#ff9a1f);color:#5a2a00;box-shadow:0 6px 0 #c4620f}
 .btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #c4620f}
 .btn:disabled{opacity:.45;cursor:default}
@@ -164,6 +165,12 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     <h2>Spelleider</h2>
     <label>Geluid op de tv</label>
     <div class="ch tg" style="grid-template-columns:1fr 1fr"><button type="button" id="g-muziek">Muziek</button><button type="button" id="g-effecten">Effecten</button></div>
+    <label style="margin-top:14px">Spelregels op de tv</label>
+    <button type="button" class="btn zacht" id="rg-open">Laat de spelregels zien</button>
+    <div id="rg-blader" hidden>
+      <p class="small" id="rg-pag" style="text-align:center;margin:6px 0"></p>
+      <div class="ch" style="grid-template-columns:1fr 1fr 1fr"><button type="button" id="rg-vorige">← Vorige</button><button type="button" id="rg-dicht">Sluiten</button><button type="button" id="rg-volgende">Volgende →</button></div>
+    </div>
     <button type="button" class="btn zacht" id="b-verleng" style="margin-top:12px" hidden>Speel 5 rondes langer</button>
     <p class="fout" id="f-leider" style="margin-top:8px"></p>
   </section>
@@ -220,6 +227,11 @@ $('l-rondes').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('b-start').addEventListener('click',()=>stuur({type:'start',rondes:rondes||advies(S.spelers.length)},'f-lobby'));
 $('g-muziek').addEventListener('click',()=>stuur({type:'geluid',muziek:!S.geluid.muziek},'f-leider'));
 $('g-effecten').addEventListener('click',()=>stuur({type:'geluid',effecten:!S.geluid.effecten},'f-leider'));
+const regels=pg=>stuur({type:'regels',pagina:pg},'f-leider');
+$('rg-open').addEventListener('click',()=>regels(0));
+$('rg-dicht').addEventListener('click',()=>regels(null));
+$('rg-vorige').addEventListener('click',()=>regels(Math.max(0,S.regels-1)));
+$('rg-volgende').addEventListener('click',()=>regels(S.regels+1));
 $('b-verleng').addEventListener('click',()=>stuur({type:'verleng'},'f-leider'));
 
 // ---- spelen ----
@@ -247,7 +259,9 @@ function render(){
   if(!S)return;
   const me=ik();
   const leider=!!(me&&!wijzig&&S.ik&&S.ik.host&&S.geluid);$('leider').hidden=!leider;
-  if(leider){$('g-muziek').classList.toggle('aan',S.geluid.muziek);$('g-effecten').classList.toggle('aan',S.geluid.effecten);$('b-verleng').hidden=!['gooien','keuze'].includes(S.fase)||S.rondes>=60;}
+  if(leider){$('g-muziek').classList.toggle('aan',S.geluid.muziek);$('g-effecten').classList.toggle('aan',S.geluid.effecten);$('b-verleng').hidden=!['gooien','keuze'].includes(S.fase)||S.rondes>=60;
+    const rg=S.regels!==null&&S.regels!==undefined;$('rg-open').hidden=rg;$('rg-blader').hidden=!rg;
+    if(rg){$('rg-pag').textContent=`Pagina ${S.regels+1} van ${S.regelsPaginas}`;$('rg-vorige').disabled=S.regels<=0;$('rg-volgende').disabled=S.regels>=S.regelsPaginas-1;}}
   document.documentElement.style.setProperty('--c',me?KC[me.kleur]:'#ffd23f');
   if(!me||wijzig){
     show('v-join');

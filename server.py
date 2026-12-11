@@ -48,6 +48,7 @@ TACTIEKEN = {'kanonnen': 'Kanonnen', 'enteren': 'Enteren', 'ontwijken': 'Ontwijk
 VERSLAAT = {'kanonnen': 'enteren', 'enteren': 'ontwijken', 'ontwijken': 'kanonnen'}
 TACTIEK_TIJD = 30  # seconden; wie dan nog niet koos, krijgt een willekeurige tactiek
 MIJN_PRIJS = 50
+REGELS_PAGINAS = 8  # aantal pagina's spelregels op de tv (zie tv.html)
 MISSIES = [
     ('vulkaan2', 'Bezit 2 vakjes bij Vulkaaneiland'),
     ('slagen2', 'Win 2 zeeslagen'),
@@ -99,6 +100,7 @@ class Spel:
         self.nieuw = []
         self.seq = 0
         self.geluid = {'muziek': True, 'effecten': True}  # blijft bewaard tussen spellen
+        self.regels = None  # pagina van de spelregels op de tv, of None
         self.nieuw_spel([])
 
     # ---------- basis ----------
@@ -244,6 +246,12 @@ class Spel:
             for k in ('muziek', 'effecten'):
                 if k in d:
                     self.geluid[k] = bool(d[k])
+            return
+        if soort == 'regels':
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler zet de spelregels op de tv.')
+            pg = d.get('pagina')
+            self.regels = None if pg is None else max(0, min(REGELS_PAGINAS - 1, int(pg)))
             return
         if soort == 'verleng':
             if self.spelers[0] is not p:
@@ -708,7 +716,7 @@ class Spel:
         s = {
             'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
             'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
-            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'nu': time.time(), 'url': URL,
+            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS, 'nu': time.time(), 'url': URL,
             'koploper': self.koploper() if self.fase != 'lobby' else None,
             'vakjes': self.vakjes,
             'spelers': [{
