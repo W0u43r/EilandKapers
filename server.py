@@ -53,6 +53,7 @@ PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
 MIJN_PRIJS = 50
+LOS_TIJD = 15  # seconden zonder verbinding voor je uit de lobby gaat
 # Niveaus: 1 Scheepsmaatje (simpel), 2 Stuurman, 3 Kapitein (alles).
 NIVEAUS = {1: 'Scheepsmaatje', 2: 'Stuurman', 3: 'Kapitein'}
 REGELS_PAGINAS = {1: 5, 2: 8, 3: 8}  # aantal pagina's spelregels op de tv per niveau (zie tv.html)
@@ -285,6 +286,7 @@ class Spel:
             if self.fase != 'lobby':
                 raise Fout('Het spel is al begonnen.')
             self.spelers.remove(p)
+            self.melding(f"{p['naam']} stapt uit de lobby.")
             return
         if soort == 'start':
             return self.start(p, d)
@@ -939,6 +941,25 @@ class Spel:
             }
         return s
 
+    # In de lobby: wie de app sluit of de verbinding kwijt is, gaat na LOS_TIJD seconden uit de lobby.
+    # Opent die kapitein het spel weer, dan stapt hij vanzelf opnieuw aan boord (speler.html).
+    def ruim_lobby_op(self):
+        if self.fase != 'lobby':
+            return False
+        nu = time.time()
+        weg = []
+        for p in self.spelers:
+            if any(c['pid'] == p['pid'] for c in self.clients):
+                p['los'] = None
+            elif not p.get('los'):
+                p['los'] = nu
+            elif nu - p['los'] > LOS_TIJD:
+                weg.append(p)
+        for p in weg:
+            self.spelers.remove(p)
+            self.melding(f"{p['naam']} is niet meer verbonden en staat niet meer in de lobby.")
+        return bool(weg)
+
     def verstuur(self):
         nieuw, self.nieuw = self.nieuw, []
         for c in list(self.clients):
@@ -998,7 +1019,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             while True:
                 try:
-                    data = c['q'].get(timeout=15)
+                    data = c['q'].get(timeout=5)
                     self.wfile.write(f'data: {data}\n\n'.encode())
                 except queue.Empty:
                     self.wfile.write(b': ping\n\n')
@@ -1049,7 +1070,18 @@ class Server(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
+def start_opruimer():
+    def loop():
+        while True:
+            time.sleep(3)
+            with SPEL.lock:
+                if SPEL.ruim_lobby_op():
+                    SPEL.verstuur()
+    threading.Thread(target=loop, daemon=True).start()
+
+
 if __name__ == '__main__':
+    start_opruimer()
     srv = Server(('0.0.0.0', POORT), Handler)
     print('Eilandkapers draait!')
     print(f'  Tv (op deze Mac):  http://localhost:{POORT}/tv')

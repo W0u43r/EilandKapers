@@ -96,7 +96,7 @@ input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:1
 .kl button:disabled,#rg-blader button:disabled{opacity:.3}
 button.bev,#eind-knoppen button.bev{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr)}
 button.bev.zeker,#eind-knoppen button.bev.zeker{background:#ff4b4b;color:#fff;box-shadow:0 5px 0 #a82525}
-#rg-blader button{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr)}
+#rg-blader button,.ch button.grijs,.ch button.grijs:first-child{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr)}
 .btn{display:block;width:100%;min-height:60px;border:0;border-radius:18px;cursor:pointer;font:700 24px Fredoka,sans-serif;background:linear-gradient(#ffd23f,#ff9a1f);color:#5a2a00;box-shadow:0 6px 0 #c4620f}
 .btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #c4620f}
 .btn:disabled{opacity:.45;cursor:default}
@@ -199,7 +199,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
       <button type="button" class="btn" id="b-start">Start het spel</button>
     </div>
     <p class="small" id="l-wacht"></p>
-    <button type="button" class="btn zacht" id="b-wijzig">Naam of kleur wijzigen</button>
+    <div class="ch" style="grid-template-columns:1fr 1fr"><button type="button" class="grijs" id="b-wijzig">Naam of kleur wijzigen</button><button type="button" class="grijs" id="b-uit">Uit de lobby stappen</button></div>
     <button type="button" class="btn" id="b-leider2" hidden>Spelleider: geluid en spelregels</button>
   </section>
 
@@ -322,10 +322,13 @@ $('b-join').addEventListener('click',async()=>{
   const naam=$('naam').value.trim();
   if(!naam){$('f-join').textContent='Vul je naam in.';return;}
   if(!kleur){$('f-join').textContent='Kies een kleur.';return;}
-  localStorage.setItem('ek-naam',naam);localStorage.setItem('ek-kleur',kleur);
+  localStorage.setItem('ek-naam',naam);localStorage.setItem('ek-kleur',kleur);localStorage.removeItem('ek-weg');
   if(await stuur({type:'meedoen',naam,kleur},'f-join')){wijzig=false;}
 });
 $('b-wijzig').addEventListener('click',()=>{wijzig=true;render();});
+// Zelf uit de lobby: dan stap je ook niet meer vanzelf aan boord, tot je zelf weer op "Aan boord!" tikt.
+$('b-uit').addEventListener('click',async()=>{if(await stuur({type:'weg'},'f-lobby')){localStorage.setItem('ek-weg','1');}});
+let terugGeprobeerd=false;
 const NIVEAUS=[[1,'1 · Scheepsmaatje','Simpel: kopen, tol, schatkist, storm en markt. Geen bemanning en geen zeeslagen.'],[2,'2 · Stuurman','Plus bemanning, havens en forts, zeeslagen, 2 missies en de kraken.'],[3,'3 · Kapitein','Alles: ook raden waar de aanval komt, zeemijnen en inhaalhulp.']];
 $('l-niveau').innerHTML=NIVEAUS.map(([n,t,u])=>`<button type="button" data-n="${n}">${t}<small>${u}</small></button>`).join('');
 $('l-niveau').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stuur({type:'niveau',niveau:+b.dataset.n},'f-lobby');});
@@ -392,6 +395,11 @@ function render(){
     const rg=S.regels!==null&&S.regels!==undefined;$('rg-open').hidden=rg;$('rg-blader').hidden=!rg;
     if(rg){$('rg-pag').textContent=`Pagina ${S.regels+1} van ${S.regelsPaginas}`;$('rg-vorige').disabled=S.regels<=0;$('rg-volgende').disabled=S.regels>=S.regelsPaginas-1;}}
   document.documentElement.style.setProperty('--c',me?KC[me.kleur]:'#ffd23f');
+  // Was je uit de lobby gehaald (app dicht, geen verbinding)? Dan stap je vanzelf weer aan boord.
+  if(!me&&!wijzig&&S.fase==='lobby'&&!terugGeprobeerd&&localStorage.getItem('ek-weg')!=='1'){
+    const n=localStorage.getItem('ek-naam'),k=localStorage.getItem('ek-kleur');
+    if(n&&k&&!S.spelers.some(p=>p.kleur===k)){terugGeprobeerd=true;stuur({type:'meedoen',naam:n,kleur:k});}
+  }
   if(!me||wijzig){
     show('v-join');
     if(S.fase!=='lobby'&&!me){$('f-join').textContent='Het spel is al bezig. Wacht tot het volgende spel.';$('b-join').disabled=true;}
@@ -502,7 +510,7 @@ function connect(){
   const PAGINA_VERSIE='__VERSIE__';
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));
-  es.onopen=()=>{$('conn').textContent='';};
+  es.onopen=()=>{$('conn').textContent='';terugGeprobeerd=false;};
   es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
   es.onmessage=ev=>{
     const d=JSON.parse(ev.data);S=d.staat;skew=S.nu-Date.now()/1000;
