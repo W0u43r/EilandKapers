@@ -1379,6 +1379,8 @@ function frame(){
   water.material.uniforms.time.value+=dt*.45;
   if(!VK)for(let i=0;i<NT;i++){const g=tiles[i].g;g.position.y=.04*Math.sin(t*1.4+i);g.rotation.z=.02*Math.sin(t*1.1+i*1.7);}
   if(state&&state.fase==='lobby'&&!drag)userAz+=dt*.05;
+  // buiten de lobby (of na slepen) draait het bord rustig terug naar de gewone stand
+  else if(!drag){const doel=Math.round(userAz/(2*Math.PI))*2*Math.PI;userAz+=(doel-userAz)*(1-Math.exp(-dt*1.5));}
   if(!VK)for(const k in ships){const s=ships[k].o.userData;s.g.position.y=.05*Math.sin(t*1.8+s.ph);s.g.rotation.x=.06*Math.sin(t*1.5+s.ph);s.g.rotation.z=.025*Math.sin(t*1.2+s.ph);}
   for(const f of flags){const q=f.m.geometry.attributes.position;for(let j=0;j<q.count;j++){const x=f.base[j*3];q.setZ(j,f.base[j*3+2]+.06*Math.sin(x*10-t*6+f.ph)*(x/f.w)*1.5);}q.needsUpdate=true;f.m.geometry.computeVertexNormals();}
   for(const s of smoke){const q=(t*.12+s.userData.ph)%1;s.position.set(VTOP.x+q*1.2,(VTOP.y+.3)*ISC+q*3.4,VTOP.z-q*.5);s.scale.setScalar(.5+q*2.2);s.material.opacity=.6*Math.sin(Math.PI*Math.min(1,q*1.2));}
