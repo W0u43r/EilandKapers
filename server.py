@@ -242,9 +242,24 @@ class Spel:
             return
         if soort == 'start':
             return self.start(p, d)
+        if soort == 'stoppen':
+            # spelleider stopt het spel nu; er komt meteen een uitslag (zonder kraken)
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kan het spel stoppen.')
+            if self.fase in ('lobby', 'einde'):
+                raise Fout('Er loopt nu geen spel.')
+            self.tactiek = None
+            self.keuze = None
+            self.kraken = None
+            self.ev('tekst', duur=0, tekst=f"{p['naam']} stopt het spel.")
+            return self.eindtelling()
         if soort == 'opnieuw':
-            if self.fase != 'einde' or self.spelers[0] is not p:
+            # spelleider gaat terug naar de lobby: zelfde kapiteins, nieuw spel
+            if self.spelers[0] is not p:
                 raise Fout('Alleen de eerste speler kan opnieuw beginnen.')
+            if self.fase == 'lobby':
+                raise Fout('Jullie staan al in de lobby.')
+            self.tactiek = None
             self.nieuw_spel(self.spelers)
             self.ev('tekst', tekst='Nieuw spel')
             return

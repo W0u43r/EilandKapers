@@ -26,6 +26,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 - Duurt het toch te kort? De spelleider kan tijdens het spel op de iPad steeds 5 rondes bijzetten (tot maximaal 60).
 - De spelleider zet op de iPad ook de muziek en de geluidseffecten op de tv aan of uit.
 - De spelleider kan op elk moment de spelregels op de tv zetten en er op de iPad doorheen bladeren.
+- Tijdens het spel kan de spelleider het spel **stoppen met uitslag** (meteen de eindstand, zonder kraken) of **opnieuw beginnen** (terug naar de lobby, met dezelfde kapiteins). Beide knoppen vragen om een tweede tik.
 
 ## Het bord
 

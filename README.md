@@ -29,7 +29,7 @@ Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
    Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads de Mac niet bereiken.
 2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
 3. Elke speler scant met de iPad de QR-code op de tv, of typt het adres dat eronder staat. De iPads moeten op hetzelfde wifi-netwerk zitten.
-4. Iedereen kiest een naam en een kleur. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv en kan de spelregels op de tv laten zien (8 pagina's, bladeren op de iPad).
+4. Iedereen kiest een naam en een kleur. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
 
 De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
 

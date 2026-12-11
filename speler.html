@@ -34,6 +34,8 @@ input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:1
 .kl button{height:64px;border-radius:16px;border:4px solid transparent;background:var(--k);cursor:pointer;font:600 16px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .kl button.on{border-color:#fff;transform:scale(1.06)}
 .kl button:disabled,#rg-blader button:disabled{opacity:.3}
+button.bev{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+button.bev.zeker{background:#ff4b4b;color:#fff;box-shadow:0 5px 0 #a82525}
 #rg-blader button{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
 .btn{display:block;width:100%;min-height:60px;border:0;border-radius:18px;cursor:pointer;font:700 24px Fredoka,sans-serif;background:linear-gradient(#ffd23f,#ff9a1f);color:#5a2a00;box-shadow:0 6px 0 #c4620f}
 .btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #c4620f}
@@ -180,6 +182,10 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
       <div class="ch" style="grid-template-columns:1fr 1fr 1fr"><button type="button" id="rg-vorige">← Vorige</button><button type="button" id="rg-dicht">Sluiten</button><button type="button" id="rg-volgende">Volgende →</button></div>
     </div>
     <button type="button" class="btn zacht" id="b-verleng" style="margin-top:12px" hidden>Speel 5 rondes langer</button>
+    <div id="eind-knoppen" hidden>
+      <label style="margin-top:14px">Spel beëindigen</label>
+      <div class="ch" style="grid-template-columns:1fr 1fr"><button type="button" class="bev" id="b-stoppen" data-tekst="Stoppen met uitslag">Stoppen met uitslag</button><button type="button" class="bev" id="b-herstart" data-tekst="Opnieuw beginnen">Opnieuw beginnen</button></div>
+    </div>
     <p class="fout" id="f-leider" style="margin-top:8px"></p>
   </section>
 
@@ -243,6 +249,15 @@ $('rg-open').addEventListener('click',()=>regels(0));
 $('rg-dicht').addEventListener('click',()=>regels(null));
 $('rg-vorige').addEventListener('click',()=>regels(Math.max(0,S.regels-1)));
 $('rg-volgende').addEventListener('click',()=>regels(S.regels+1));
+// Stoppen en opnieuw beginnen vragen een tweede tik, zodat het niet per ongeluk gebeurt.
+document.querySelectorAll('button.bev').forEach(b=>b.addEventListener('click',()=>{
+  if(!b.classList.contains('zeker')){
+    document.querySelectorAll('button.bev').forEach(x=>{x.classList.remove('zeker');x.textContent=x.dataset.tekst;});
+    b.classList.add('zeker');b.textContent='Zeker? Tik nog eens';clearTimeout(b._t);
+    b._t=setTimeout(()=>{b.classList.remove('zeker');b.textContent=b.dataset.tekst;},4000);return;}
+  clearTimeout(b._t);b.classList.remove('zeker');b.textContent=b.dataset.tekst;
+  stuur({type:b.id==='b-stoppen'?'stoppen':'opnieuw'},'f-leider');
+}));
 $('b-verleng').addEventListener('click',()=>stuur({type:'verleng'},'f-leider'));
 
 // ---- spelen ----
@@ -271,6 +286,7 @@ function render(){
   const me=ik();
   const leider=!!(me&&!wijzig&&S.ik&&S.ik.host&&S.geluid);$('leider').hidden=!leider;
   if(leider){$('g-muziek').classList.toggle('aan',S.geluid.muziek);$('g-effecten').classList.toggle('aan',S.geluid.effecten);$('b-verleng').hidden=!['gooien','keuze'].includes(S.fase)||S.rondes>=60;
+    $('eind-knoppen').hidden=['lobby','einde'].includes(S.fase);
     const rg=S.regels!==null&&S.regels!==undefined;$('rg-open').hidden=rg;$('rg-blader').hidden=!rg;
     if(rg){$('rg-pag').textContent=`Pagina ${S.regels+1} van ${S.regelsPaginas}`;$('rg-vorige').disabled=S.regels<=0;$('rg-volgende').disabled=S.regels>=S.regelsPaginas-1;}}
   document.documentElement.style.setProperty('--c',me?KC[me.kleur]:'#ffd23f');
