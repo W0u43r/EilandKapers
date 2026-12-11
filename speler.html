@@ -568,7 +568,7 @@ function render(){
 const AC=window.AudioContext||window.webkitAudioContext;let ac=null;
 function ontgrendel(){if(!AC)return;if(!ac)ac=new AC();if(ac.state!=='running')ac.resume();}
 addEventListener('touchend',ontgrendel,{passive:true});addEventListener('click',ontgrendel);
-function piep(f,dur,vol,type,t0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.05);}
+function piep(f,dur,vol,type,t0){if(!ac||ac.state!=='running'||(S&&S.geluid&&!S.geluid.effecten))return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.05);}
 const jouwBeurt=()=>{piep(660,.25,.22);piep(880,.25,.22,'sine',.12);piep(1320,.45,.18,'sine',.24);};
 const tik=()=>{for(let i=0;i<8;i++)piep(500+Math.random()*700,.04,.12,'triangle',i*.07);};
 document.addEventListener('click',e=>{if(e.target.closest('button'))piep(420,.06,.08,'triangle');});

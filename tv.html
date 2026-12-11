@@ -20,12 +20,12 @@ body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink)}
 .stage{position:fixed;inset:0;background:#0d4f63}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .hud{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
-.tl{position:absolute;left:1.2rem;top:1rem;display:flex;gap:1rem;align-items:center}
+.tl{position:absolute;left:1.2rem;top:1rem;display:flex;gap:1rem;align-items:center;z-index:4;pointer-events:none}  /* boven lobby en schermen, zodat de geluidsknop altijd klikbaar is */
 .mini,.logo{font-weight:700;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
 .mini{font-size:2rem;line-height:1}
 .pill{background:rgba(255,255,255,.92);border-radius:999px;padding:.3rem .9rem;font-weight:600;font-size:1.05rem;white-space:nowrap}
 .snd{pointer-events:auto;border:0;cursor:pointer;font-family:inherit;color:var(--ink);opacity:.8}
-.snd.uit{background:#ffd23f;opacity:1}
+.snd.stil{background:#ffd23f;opacity:1}
 .snd.slot{background:#ffd23f;opacity:1;animation:pols 1.4s ease-in-out infinite}
 @keyframes pols{50%{transform:scale(1.12)}}
 .pls{position:absolute;right:1.2rem;top:1rem;display:grid;gap:.6rem;width:16rem}
@@ -173,7 +173,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 <div class="stage" id="stage"><canvas id="cv" aria-label="3D speelbord van Eilandkapers"></canvas>
   <div class="kwal" id="kwal"></div>
   <div class="hud" id="hud">
-    <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
     <div class="pls" id="pls"></div>
     <div class="msgbar" id="msg" aria-live="polite">Het bord wordt klaargezet…</div>
     <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je <span id="tpapp">iPad of iPhone</span>: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
@@ -201,6 +200,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
     <ol class="uit" id="uit" hidden></ol>
     <p class="hint2" id="eh" style="text-align:center"></p>
   </div></div>
+    <div class="tl" id="topbalk"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
   <div class="conn" id="conn">Geen verbinding met de server.<br>Start op de Mac: <code>python3 server.py</code> en open <code>http://localhost:8739/tv</code>.</div>
   <div class="load" id="load">Het bord wordt klaargezet…</div>
 </div>
@@ -821,7 +821,7 @@ function geluidKnop(){
   const vergrendeld=!au.ctx||au.ctx.state!=='running';
   const uit=!au.muziekAan&&!au.effectenAan;
   b.textContent=vergrendeld?'Klik voor geluid':uit?'Geluid uit':au.muziekAan&&au.effectenAan?'Geluid aan':au.muziekAan?'Alleen muziek':'Alleen effecten';
-  b.classList.toggle('uit',vergrendeld||uit);b.classList.toggle('slot',vergrendeld);
+  b.classList.toggle('stil',vergrendeld||uit);b.classList.toggle('slot',vergrendeld);
 }
 function ontgrendel(){audioInit();if(au.ctx&&au.ctx.state!=='running'){au.net=true;au.ctx.resume().then(geluidKnop);}}
 addEventListener('pointerdown',ontgrendel);addEventListener('keydown',e=>{ontgrendel();
@@ -829,8 +829,8 @@ addEventListener('pointerdown',ontgrendel);addEventListener('keydown',e=>{ontgre
   if(e.key==='n'||e.key==='N'){au.muziekAan=!au.muziekAan;pasToe();}
 });
 $('snd').addEventListener('click',e=>{e.stopPropagation();ontgrendel();if(au.net){au.net=false;return;}if(au.ctx&&au.ctx.state==='running'){
-  // klik schakelt: alles aan -> alleen effecten -> uit -> alles aan
-  if(au.muziekAan&&au.effectenAan)au.muziekAan=false;else if(au.muziekAan||au.effectenAan)au.muziekAan=au.effectenAan=false;else au.muziekAan=au.effectenAan=true;
+  // klik: alles uit, of (als het al uit is) alles weer aan
+  const aan=au.muziekAan||au.effectenAan;au.muziekAan=au.effectenAan=!aan;
   pasToe();}});
 audioInit();if(au.ctx)au.ctx.resume().catch(()=>{}).then(geluidKnop);geluidKnop();
 
