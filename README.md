@@ -10,7 +10,7 @@ Dubbelklik op **Eilandkapers.app** in deze map. De app start de server en toont 
 
 De app is gemaakt in Swift (`mac-app/main.swift`). Opnieuw bouwen: `mac-app/bouw.sh`.
 
-Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent.
+Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent. De balk met klok en batterij kan een webpagina niet weghalen; het spel kleurt hem mee, zodat hij opgaat in de pagina.
 
 #### Bord op de tv met AirPlay
 
@@ -60,5 +60,6 @@ Testen met meerdere spelers op één computer kan door achter het spelersadres e
 - 12, 20, 30 of 40 rondes, en de spelleider kan tijdens het spel verlengen. Wie de meeste sterren heeft, wint.
 - Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Eerst plunderen, pas bij een tweede overwinning het eiland veroveren.
-- Geheim op je iPad: je missie, je kaarten, je tactiek in de zeeslag (Kanonnen, Enteren, Ontwijken) en waar je zeemijnen liggen.
+- Geheim op je iPad: je 2 missies, je kaarten, waar je in de zeeslag aanvalt of verdedigt (voorkant, midden, achterkant) en waar je zeemijnen liggen.
+- In de zeeslag gooien aanvaller en verdediger allebei zelf op hun iPad.
 - Finale: de kraken valt aan en iedereen verdedigt samen.

@@ -8,9 +8,9 @@ De spelleider kiest in de lobby een niveau. Begin met Scheepsmaatje en ga een ni
 
 | Niveau | Wat zit erin |
 |---|---|
-| **1 · Scheepsmaatje** | Gooien, vakjes kopen, tol betalen, schatkist, storm en markt (alleen matrozen). Geen zeeslagen, missies, havens, forts of kraken. |
-| **2 · Stuurman** | Daarbij: havens en forts, zeeslagen (alleen dobbelsteen), plunderen en veroveren, Kanonskogel, Eilandheer, geheime missies en de kraken-finale. |
-| **3 · Kapitein** | Alles: daarbij ook de geheime tactiek in de zeeslag, zeemijnen, de koploper-premie en de inhaalhulp. |
+| **1 · Scheepsmaatje** | Gooien, vakjes kopen, tol betalen, schatkist, storm en markt (Gunstige wind). Geen bemanning, zeeslagen, missies, havens, forts of kraken. |
+| **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), plunderen en veroveren, Kanonskogel, Eilandheer, 2 geheime missies en de kraken-finale. |
+| **3 · Kapitein** | Alles: daarbij ook raden waar de aanval komt, zeemijnen, de koploper-premie en de inhaalhulp. |
 
 Hieronder staat bij elke regel vanaf welk niveau hij meedoet. Staat er niets bij, dan hoort hij bij alle niveaus.
 
@@ -20,54 +20,74 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 ## Begin
 
-- Iedereen start in de **Thuishaven** met **300 goud** en **4 bemanningsleden** (maximaal 8).
-- *(vanaf Stuurman)* Iedereen krijgt een **geheime missie** op de eigen iPad.
+- Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 8).
+- *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad.
 - De eerste speler die meedoet, is de **spelleider**. Die kiest het niveau en het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
-- Duurt het toch te kort? De spelleider kan tijdens het spel op de iPad steeds 5 rondes bijzetten (tot maximaal 60).
-- De spelleider zet op de iPad ook de muziek en de geluidseffecten op de tv aan of uit.
-- De spelleider kan op elk moment de spelregels op de tv zetten en er op de iPad doorheen bladeren.
-- Tijdens het spel kan de spelleider het spel **stoppen met uitslag** (meteen de eindstand, zonder kraken) of **opnieuw beginnen** (terug naar de lobby, met dezelfde kapiteins). Beide knoppen vragen om een tweede tik.
+- Tijdens het spel staan de knoppen van de spelleider achter één knop **Spelleider** op de iPad:
+  - muziek en geluidseffecten op de tv aan of uit;
+  - de spelregels op de tv zetten en erdoor bladeren;
+  - 5 rondes langer spelen (tot maximaal 60);
+  - **stoppen met uitslag** (meteen de eindstand, zonder kraken) of **opnieuw beginnen** (terug naar de lobby, met dezelfde kapiteins). Deze twee vragen om een tweede tik.
+
+## Bemanning *(vanaf Stuurman)*
+
+- Zonder bemanning kun je niet aanvallen.
+- Heb je in een zeeslag **meer bemanning** dan je tegenstander, dan krijg je **+1**.
+- In de kraken-finale stuur je bemanning op de kraken af.
+- Aan het eind is elke **2 bemanning 1 ster** waard.
+- Je krijgt bemanning op de markt (30 goud per matroos) en soms uit de schatkist. Je verliest bemanning in de storm, bij een verloren zeeslag en op een zeemijn.
 
 ## Het bord
 
-24 vakjes in een ring rond vier eilanden:
+26 vakjes in een ring rond vier eilanden. Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een houten steiger en een naambord. Op vrije vakjes staat de prijs, op gekochte vakjes de tol.
 
-| Vakjes | Eiland | Prijs | Tol |
-|---|---|---|---|
-| 1–5 | Palmeiland | 60 | 20 |
-| 7–11 | Spookeiland | 80 | 30 |
-| 13–17 | Vulkaaneiland | 100 | 40 |
-| 19–23 | IJseiland | 120 | 50 |
+| Eiland | Prijs | Tol | Met haven | Met fort |
+|---|---|---|---|---|
+| Palmeiland | 60 | 20 | 40 | 60 |
+| Spookeiland | 80 | 30 | 60 | 90 |
+| Vulkaaneiland | 100 | 40 | 80 | 120 |
+| IJseiland | 120 | 50 | 100 | 150 |
 
-Speciale vakjes: **0 Thuishaven**, **6 Schatkist**, **12 Storm**, **18 Markt**.
+Ben je Eilandheer, dan is de tol dubbel. Tussen de groepjes liggen de speciale vakjes, elk met een bordje: **Thuishaven**, **3 Schatkisten**, **Storm** en **Markt**.
 
 ## Een beurt
 
+De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de kleur van de speler.
+
 1. **Gooi** de dobbelsteen en vaar zoveel vakjes vooruit.
-2. Kom je **langs of op de Thuishaven**: +50 goud. Land je er precies op: nog eens +50.
+2. Kom je **langs de Thuishaven**: **+100 goud**. Land je er precies op: nog eens +100.
 3. Doe wat het vakje zegt:
    - **Vrij water**: kopen of doorvaren.
    - *(vanaf Stuurman)* **Je eigen water**: bouw een **haven** (halve prijs, tol ×2) en later een **fort** (volle prijs, tol ×3, +1 bij verdedigen).
    - **Water van een ander**: betaal tol. *(Vanaf Stuurman)* of **val aan**.
    - **Schatkist**: trek een kaart.
-   - **Storm**: kies: 40 goud betalen of 1 bemanningslid verliezen.
-   - **Markt**: huur matrozen (30 goud per stuk). *(Vanaf Stuurman)* Kanonskogel (40 goud). *(Kapitein)* Zeemijn (50 goud).
+   - **Storm**: 40 goud betalen. *(Vanaf Stuurman)* of 1 bemanningslid verliezen.
+   - **Markt**: *(Scheepsmaatje)* Gunstige wind (40 goud). *(Vanaf Stuurman)* matrozen (30 goud per stuk) en een Kanonskogel (40 goud). *(Kapitein)* Zeemijn (50 goud).
 
 ## Zeeslag *(vanaf Stuurman)*
 
-- *(Kapitein)* Eerst kiezen aanvaller en verdediger **in het geheim** op hun iPad een tactiek: **Kanonnen**, **Enteren** of **Ontwijken**.
-  - Kanonnen wint van Enteren, Enteren wint van Ontwijken, Ontwijken wint van Kanonnen.
-  - Wie de winnende tactiek koos, krijgt **+2** bij de dobbelsteen. Kiezen jullie hetzelfde, dan krijgt niemand iets.
-  - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
-  - De tv laat beide tactieken pas zien als iedereen gekozen heeft.
-- Daarna gooien aanvaller en verdediger allebei. Een fort geeft de verdediger +1, een Kanonskogel-kaart geeft +1.
-- **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
-- Eerste overwinning: je **plundert** (je pakt 2× de basistol).
-- Win je nog een keer op hetzelfde geplunderde vakje: je **verovert** het. Het zakt dan één niveau.
+1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad een plek op het schip: **voorkant**, **midden** of **achterkant**.
+   - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
+   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+2**.
+   - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
+2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad (20 seconden, anders gooit het spel).
+3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** voor een Kanonskogel.
+4. **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
+5. De tv laat rustig zien hoe het optelt, wie er wint en wat er gebeurt.
+
+Wat er gebeurt:
+
+- Eerste overwinning op een vakje: je **plundert** (je pakt 2× de basistol). Er komt een **doodskop** in jouw kleur op het vakje.
+- Win je **bij een latere beurt** nog een keer op dat vakje: je **verovert** het. Een fort wordt dan een haven, een haven wordt weer gewoon water.
 - Verlies je: je raakt 1 bemanningslid kwijt en betaalt toch de tol.
 - Een vakje dat net is aangevallen, krijgt een **schild** tot de eigenaar weer aan de beurt is geweest.
-- Je mag niet twee keer achter elkaar dezelfde speler aanvallen, en zonder bemanning kun je niet aanvallen.
+- Je mag niet twee keer achter elkaar dezelfde speler aanvallen.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
+
+## Missie of zeeslag: wat is het verschil?
+
+- Een **missie** is een geheim doel voor het hele spel, bijvoorbeeld "Win 2 zeeslagen" of "Bouw een haven". Lukt het, dan krijg je **+2 sterren**. Je hebt er 2.
+- **Raden waar de aanval komt** is een geheime keuze binnen één zeeslag.
 
 ## Eilandheer *(vanaf Stuurman)*
 
@@ -75,12 +95,12 @@ Heb je 3 of meer vakjes bij hetzelfde eiland, dan ben je daar **Eilandheer**: du
 
 ## Schatkistkaarten
 
-Gouden munten (+40), Piratenbuit (+70), Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp), *(vanaf Stuurman)* **Kanonskogel** (+1 in je volgende zeeslag) en *(Kapitein)* **Zeemijn**.
+Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp), *(vanaf Stuurman)* **Kanonskogel** (+1 in je volgende zeeslag) en *(Kapitein)* **Zeemijn**.
 
 ## Zeemijnen *(Kapitein)*
 
 - Een Zeemijn koop je op de markt (50 goud) of vind je in de schatkist.
-- Aan het begin van je beurt, voor je gooit, tik je op de kaart en kies je een van je **eigen vakjes**. Daar ligt de mijn dan verstopt. Alleen jij ziet op je iPad waar.
+- Aan het begin van je beurt, voor je gooit, tik je op de kaart. Je iPad laat dan een kaartje van het bord zien. Tik op een van je **eigen vakjes**: daar ligt de mijn verstopt. Alleen jij ziet waar.
 - Landt een andere speler op dat vakje, dan ontploft de mijn: die verliest **1 bemanningslid en 30 goud**. Daarna is de mijn weg.
 - Wordt je vakje veroverd, dan verdwijnt de mijn die er lag.
 
@@ -93,16 +113,20 @@ Wie de minste sterren heeft, mag elke beurt één keer **opnieuw gooien**.
 - 1 ster per vakje
 - *(vanaf Stuurman)* +1 voor een haven, +2 voor een fort
 - *(vanaf Stuurman)* +2 per eiland waar je Eilandheer bent
-- *(vanaf Stuurman)* +3 voor je voltooide geheime missie
+- *(vanaf Stuurman)* +2 per gehaalde geheime missie
+- *(vanaf Stuurman)* 1 ster per 2 bemanning die je aan het eind nog hebt
 - Losse sterren uit Schatkaarten, *(Kapitein)* premies en *(vanaf Stuurman)* de kraken-finale
 
 ## De kraken-finale *(vanaf Stuurman)*
 
-Na de laatste ronde komt de kraken. Iedereen kiest in het geheim hoeveel bemanning hij stuurt.
+Na de laatste ronde komt de kraken. Hij is ongeveer zo sterk als 6 van elke 10 matrozen die jullie samen hebben, dus samen kun je hem meestal verslaan. Iedereen kiest in het geheim hoeveel bemanning hij stuurt.
 
-- Is de totale bemanning minstens zo sterk als de kraken: iedereen die meedeed +1 ster, wie het meest stuurde +3.
+- Wie je stuurt, ben je kwijt. Die telt dus niet meer mee voor de sterren voor bemanning.
+- Is de totale bemanning minstens zo sterk als de kraken: iedereen die meedeed **+1 ster**, wie het meest stuurde nog **+2**.
 - Wint de kraken: hij steelt van iedereen 50 goud.
+
+Zo is het een echte keuze: help je mee, of houd je je matrozen voor je eigen sterren?
 
 Daarna (bij Scheepsmaatje meteen na de laatste ronde) krijgt wie het meeste goud heeft nog +2 sterren. **De meeste sterren wint.** Bij gelijkspel wint wie het meeste goud heeft.
 
-Aan het eind telt de tv de sterren rustig op, onderdeel voor onderdeel: vakjes, havens en forts, Eilandheer, missie, schatkaarten, premies, kraken en meeste goud. Zo zie je precies waar iedereen zijn sterren mee verdiend heeft.
+Aan het eind telt de tv de sterren rustig op, onderdeel voor onderdeel: vakjes, havens en forts, Eilandheer, missies, schatkaarten, premies, kraken, bemanning en meeste goud. Zo zie je precies waar iedereen zijn sterren mee verdiend heeft.
