@@ -37,11 +37,16 @@ Speciale vakjes: **0 Thuishaven**, **6 Schatkist**, **12 Storm**, **18 Markt**.
    - **Water van een ander**: betaal tol, of **val aan**.
    - **Schatkist**: trek een kaart.
    - **Storm**: kies: 40 goud betalen of 1 bemanningslid verliezen.
-   - **Markt**: huur matrozen (30 goud per stuk) of koop een Kanonskogel (40 goud).
+   - **Markt**: huur matrozen (30 goud per stuk), koop een Kanonskogel (40 goud) of een Zeemijn (50 goud).
 
 ## Zeeslag
 
-- Aanvaller en verdediger gooien allebei. Een fort geeft de verdediger +1, een Kanonskogel-kaart geeft +1.
+- Eerst kiezen aanvaller en verdediger **in het geheim** op hun iPad een tactiek: **Kanonnen**, **Enteren** of **Ontwijken**.
+  - Kanonnen wint van Enteren, Enteren wint van Ontwijken, Ontwijken wint van Kanonnen.
+  - Wie de winnende tactiek koos, krijgt **+2** bij de dobbelsteen. Kiezen jullie hetzelfde, dan krijgt niemand iets.
+  - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
+  - De tv laat beide tactieken pas zien als iedereen gekozen heeft.
+- Daarna gooien aanvaller en verdediger allebei. Een fort geeft de verdediger +1, een Kanonskogel-kaart geeft +1.
 - **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
 - Eerste overwinning: je **plundert** (je pakt 2× de basistol).
 - Win je nog een keer op hetzelfde geplunderde vakje: je **verovert** het. Het zakt dan één niveau.
@@ -56,7 +61,14 @@ Heb je 3 of meer vakjes bij hetzelfde eiland, dan ben je daar **Eilandheer**: du
 
 ## Schatkistkaarten
 
-Gouden munten (+40), Piratenbuit (+70), Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en twee kaarten die je bewaart: **Gunstige wind** (kies zelf je worp) en **Kanonskogel** (+1 in je volgende zeeslag).
+Gouden munten (+40), Piratenbuit (+70), Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en drie kaarten die je bewaart: **Gunstige wind** (kies zelf je worp), **Kanonskogel** (+1 in je volgende zeeslag) en **Zeemijn**.
+
+## Zeemijnen
+
+- Een Zeemijn koop je op de markt (50 goud) of vind je in de schatkist.
+- Aan het begin van je beurt, voor je gooit, tik je op de kaart en kies je een van je **eigen vakjes**. Daar ligt de mijn dan verstopt. Alleen jij ziet op je iPad waar.
+- Landt een andere speler op dat vakje, dan ontploft de mijn: die verliest **1 bemanningslid en 30 goud**. Daarna is de mijn weg.
+- Wordt je vakje veroverd, dan verdwijnt de mijn die er lag.
 
 ## Inhaalhulp
 

@@ -40,8 +40,14 @@ KAARTEN = [  # id, naam, uitleg, gewicht
     ('kogel', 'Kanonskogel', '+1 in je volgende zeeslag', 2),
     ('kaart', 'Schatkaart', '+1 ster', 2),
     ('lek', 'Lek in het schip', '-30 goud', 2),
+    ('mijn', 'Zeemijn', 'Leg hem in het geheim op een eigen vakje', 2),
 ]
-BEWAARKAARTEN = {'wind': 'Gunstige wind', 'kogel': 'Kanonskogel'}
+BEWAARKAARTEN = {'wind': 'Gunstige wind', 'kogel': 'Kanonskogel', 'mijn': 'Zeemijn'}
+# Geheime tactiek in de zeeslag, als steen-papier-schaar: de winnaar krijgt +2.
+TACTIEKEN = {'kanonnen': 'Kanonnen', 'enteren': 'Enteren', 'ontwijken': 'Ontwijken'}
+VERSLAAT = {'kanonnen': 'enteren', 'enteren': 'ontwijken', 'ontwijken': 'kanonnen'}
+TACTIEK_TIJD = 30  # seconden; wie dan nog niet koos, krijgt een willekeurige tactiek
+MIJN_PRIJS = 50
 MISSIES = [
     ('vulkaan2', 'Bezit 2 vakjes bij Vulkaaneiland'),
     ('slagen2', 'Win 2 zeeslagen'),
@@ -53,7 +59,7 @@ MISSIES = [
 ]
 DUUR = {  # milliseconden die de tv nodig heeft voor een animatie
     'beurt': 1000, 'worp': 1600, 'stap': 380, 'goud': 1000, 'koop': 1100, 'bouw': 1200,
-    'tol': 1300, 'slag': 5600, 'kaart': 1900, 'storm': 1800, 'markt': 1000, 'missie': 1800,
+    'tol': 1300, 'tactiek': 1200, 'mijn': 2200, 'slag': 7200, 'kaart': 1900, 'storm': 1800, 'markt': 1000, 'missie': 1800,
     'kraken': 3400, 'krakenuitslag': 4500, 'einde': 1500, 'tekst': 900,
 }
 
@@ -107,6 +113,9 @@ class Spel:
         self.worp = 0
         self.kraken = None
         self.uitslag = None
+        self.tactiek = None
+        self.tactiek_nr = getattr(self, 'tactiek_nr', 0)
+        self.mijnen = {}  # vakje -> pid van wie de mijn legde (geheim)
         self.bezig_tot = 0.0
         self.tekst = 'Wacht op spelers…'
         for p in spelers:
@@ -247,6 +256,8 @@ class Spel:
             self.melding(f'Het spel duurt nu {self.rondes} rondes.')
             self.ev('tekst', duur=0, tekst=self.tekst)
             return
+        if soort == 'tactiek':
+            return self.kies_tactiek(p, d.get('keuze'))
         # beurt-acties
         if self.aan_de_beurt() is not p:
             raise Fout('Je bent niet aan de beurt.')
@@ -256,6 +267,8 @@ class Spel:
             return self.gooi(p, d.get('wind'))
         if soort == 'kies':
             return self.kies(p, d.get('id'))
+        if soort == 'leg_mijn':
+            return self.leg_mijn(p, d.get('vakje'))
         raise Fout('Onbekende actie.')
 
     def meedoen(self, pid, d):
@@ -361,11 +374,21 @@ class Spel:
                 opties.append(('m2', '2 matrozen (60)'))
             if p['goud'] >= 40:
                 opties.append(('kogel', 'Kanonskogel (40)'))
+            if p['goud'] >= MIJN_PRIJS:
+                opties.append(('mijn', f'Zeemijn ({MIJN_PRIJS})'))
             opties.append(('niets', 'Niets kopen'))
             return self.vraag(p, 'markt', 'Welkom op de markt!', opties)
         v = self.vakjes[i]
         eiland = eiland_van(i)
         prijs, basistol = EILANDEN[eiland]
+        if i in self.mijnen and self.mijnen[i] != p['pid']:
+            legger = self.speler(self.mijnen.pop(i))
+            goud = min(30, p['goud'])
+            man = 1 if p['bemanning'] > 0 else 0
+            p['goud'] -= goud
+            p['bemanning'] -= man
+            self.ev('mijn', pid=p['pid'], vakje=i, legger=legger['pid'] if legger else None, goud=goud, man=man)
+            self.melding(f"BOEM! {naam} vaart op een zeemijn{' van ' + legger['naam'] if legger else ''}.")
         if v['eigenaar'] is None:
             if p['goud'] >= prijs:
                 return self.vraag(p, 'kopen', f'Vrij water bij {eiland}.',
@@ -431,6 +454,10 @@ class Spel:
                 p['goud'] -= 40
                 p['kaarten'].append('kogel')
                 t = 'koopt een Kanonskogel'
+            elif oid == 'mijn':
+                p['goud'] -= MIJN_PRIJS
+                p['kaarten'].append('mijn')
+                t = 'koopt iets geheims'
             else:
                 t = 'kijkt rond op de markt'
             self.ev('markt', pid=p['pid'], tekst=t)
@@ -459,7 +486,7 @@ class Spel:
             if oid == 'tol':
                 self.betaal_tol(p, eigenaar, i)
                 return self.einde_beurt()
-            return self.zeeslag(p, eigenaar, i)
+            return self.start_tactiek(p, eigenaar, i)
 
     def kies_storm(self, p, oid):
         if oid == 'man':
@@ -498,7 +525,65 @@ class Spel:
         self.melding(f"{p['naam']} vindt in de schatkist: {naam} ({uitleg}).")
         return self.einde_beurt()
 
-    def zeeslag(self, p, q, i):
+    def leg_mijn(self, p, vakje):
+        if self.fase != 'gooien':
+            raise Fout('Een mijn leg je aan het begin van je beurt.')
+        if 'mijn' not in p['kaarten']:
+            raise Fout('Je hebt geen zeemijn.')
+        try:
+            i = int(vakje)
+        except (TypeError, ValueError):
+            raise Fout('Kies een vakje.')
+        if not (0 <= i < 24) or self.vakjes[i]['eigenaar'] != p['pid']:
+            raise Fout('Een mijn mag alleen op je eigen water.')
+        if i in self.mijnen:
+            raise Fout('Daar ligt al een mijn.')
+        p['kaarten'].remove('mijn')
+        self.mijnen[i] = p['pid']  # geen gebeurtenis: niemand anders mag dit zien
+
+    def start_tactiek(self, p, q, i):
+        self.tactiek_nr += 1
+        nr = self.tactiek_nr
+        self.tactiek = {'nr': nr, 'a': p['pid'], 'd': q['pid'], 'vakje': i, 'keuze': {},
+                        'tot': time.time() + TACTIEK_TIJD}
+        self.fase = 'tactiek'
+        self.ev('tactiek', aanvaller=p['pid'], verdediger=q['pid'], vakje=i)
+        self.melding(f"{p['naam']} valt {q['naam']} aan! Kies allebei in het geheim je tactiek.")
+        t = threading.Timer(TACTIEK_TIJD + 2, self.tactiek_tijd_op, args=(nr,))
+        t.daemon = True
+        t.start()
+
+    def kies_tactiek(self, p, keuze):
+        t = self.tactiek
+        if self.fase != 'tactiek' or not t:
+            raise Fout('Er is nu geen zeeslag.')
+        if p['pid'] not in (t['a'], t['d']):
+            raise Fout('Jij vecht niet mee in deze zeeslag.')
+        if keuze not in TACTIEKEN:
+            raise Fout('Kies Kanonnen, Enteren of Ontwijken.')
+        if p['pid'] in t['keuze']:
+            raise Fout('Je hebt je tactiek al gekozen.')
+        t['keuze'][p['pid']] = keuze
+        if len(t['keuze']) == 2:
+            self.los_tactiek_op()
+
+    def tactiek_tijd_op(self, nr):
+        with self.lock:
+            t = self.tactiek
+            if not t or t['nr'] != nr:
+                return
+            for pid in (t['a'], t['d']):
+                t['keuze'].setdefault(pid, random.choice(list(TACTIEKEN)))
+            self.los_tactiek_op()
+            self.verstuur()
+
+    def los_tactiek_op(self):
+        t, self.tactiek = self.tactiek, None
+        self.fase = 'gooien'
+        p, q = self.speler(t['a']), self.speler(t['d'])
+        return self.zeeslag(p, q, t['vakje'], t['keuze'][t['a']], t['keuze'][t['d']])
+
+    def zeeslag(self, p, q, i, ta=None, td=None):
         v = self.vakjes[i]
         basistol = EILANDEN[eiland_van(i)][1]
         was_koploper = self.koploper() == q['pid']
@@ -514,6 +599,13 @@ class Spel:
         if 'kogel' in q['kaarten']:
             q['kaarten'].remove('kogel')
             d_extra += 1
+        tw = None
+        if ta and td and VERSLAAT[ta] == td:
+            a_extra += 2
+            tw = 'a'
+        elif ta and td and VERSLAAT[td] == ta:
+            d_extra += 2
+            tw = 'd'
         p['laatste_aanval'] = q['pid']
         v['schild'] = True
         buit = 0
@@ -521,6 +613,7 @@ class Spel:
             p['slagen'] += 1
             if v['geplunderd'] == p['pid']:
                 v.update(eigenaar=p['pid'], niveau=max(0, v['niveau'] - 1), geplunderd=None)
+                self.mijnen.pop(i, None)
                 uitkomst = 'verover'
                 t = f"{p['naam']} verovert het water van {q['naam']}!"
             else:
@@ -542,7 +635,7 @@ class Spel:
             buit = b
             t = f"{q['naam']} slaat de aanval af! {p['naam']} verliest 1 bemanningslid en betaalt {b} tol."
         self.ev('slag', aanvaller=p['pid'], verdediger=q['pid'], vakje=i, a=a, a_extra=a_extra,
-                d=d, d_extra=d_extra, d_fort=fort, uitkomst=uitkomst, buit=buit, premie=was_koploper and uitkomst != 'verloren')
+                d=d, d_extra=d_extra, d_fort=fort, a_tactiek=ta, d_tactiek=td, tactiek_winnaar=tw, uitkomst=uitkomst, buit=buit, premie=was_koploper and uitkomst != 'verloren')
         self.melding(t)
         return self.einde_beurt()
 
@@ -627,6 +720,8 @@ class Spel:
             'kraken': {'sterkte': self.kraken['sterkte'], 'klaar': list(self.kraken['inzet'].keys())} if self.kraken else None,
             'uitslag': self.uitslag,
             'keuzeTekst': self.keuze['tekst'] if self.keuze else None,
+            'tactiek': {'aanvaller': self.tactiek['a'], 'verdediger': self.tactiek['d'], 'vakje': self.tactiek['vakje'],
+                        'klaar': list(self.tactiek['keuze']), 'tot': self.tactiek['tot']} if self.tactiek else None,
         }
         p = self.speler(pid) if pid else None
         if p:
@@ -636,6 +731,8 @@ class Spel:
                 'keuze': self.keuze if cur is p else None,
                 'herworpMag': self.is_laatste(p) and not p['herworp'],
                 'host': self.spelers[0] is p,
+                'mijnen': [i for i, o in self.mijnen.items() if o == p['pid']],
+                'tactiekKeuze': self.tactiek['keuze'].get(p['pid']) if self.tactiek else None,
                 'krakenInzet': self.kraken['inzet'].get(p['pid']) if self.kraken else None,
             }
         return s

@@ -52,4 +52,5 @@ Testen met meerdere spelers op één computer kan door achter het spelersadres e
 - 12, 20, 30 of 40 rondes, en de spelleider kan tijdens het spel verlengen. Wie de meeste sterren heeft, wint.
 - Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Eerst plunderen, pas bij een tweede overwinning het eiland veroveren.
+- Geheim op je iPad: je missie, je kaarten, je tactiek in de zeeslag (Kanonnen, Enteren, Ontwijken) en waar je zeemijnen liggen.
 - Finale: de kraken valt aan en iedereen verdedigt samen.

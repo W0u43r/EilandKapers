@@ -88,6 +88,9 @@ input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:1
 .tg button.aan::after{content:" aan"}
 #l-rondes small{opacity:.8}
 #l-rondes button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
+.ch button small{display:block;font-size:14px;font-weight:500;opacity:.85;margin-top:2px}
+.ch button.tac{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f;min-height:72px}
+.ch button.mijn{background:#39424d;color:#fff;box-shadow:0 5px 0 #1d2228}
 .small{font-size:15px;opacity:.85;margin:0;text-align:center}
 .ronde{text-align:center;font-size:16px;opacity:.9;margin:-6px 0 0}
 [hidden]{display:none!important}
@@ -134,6 +137,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     <div class="ch" id="s-keuze"></div>
     <div class="act" id="s-act"><button type="button" class="btn" id="b-gooi">Gooi!</button><div class="die" id="die" aria-label="Dobbelsteen"></div></div>
     <div class="wind" id="s-wind"></div>
+    <div class="ch" id="s-mijn" hidden></div>
     <p class="fout" id="f-spel"></p>
     <div class="cards" id="s-kaarten"></div>
     <div class="box"><h2>Andere kapiteins</h2><div class="ander" id="s-anderen"></div></div>
@@ -174,7 +178,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800']];
 const KC=Object.fromEntries(KLEUREN.map(k=>[k[0],k[2]]));
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','+1 in je volgende zeeslag']};
+const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','+1 in je volgende zeeslag'],mijn:['#39424d','Leg hem in het geheim op je eigen water']};
+const TAC={kanonnen:['Kanonnen','wint van Enteren'],enteren:['Enteren','wint van Ontwijken'],ontwijken:['Ontwijken','wint van Kanonnen']};
+const eilandVan=i=>i>=1&&i<=5?'Palmeiland':i>=7&&i<=11?'Spookeiland':i>=13&&i<=17?'Vulkaaneiland':i>=19&&i<=23?'IJseiland':'';
 
 const PK='ek-pid'+location.hash; // een #-achtervoegsel geeft een aparte kapitein, handig om op één apparaat te testen
 let pid=localStorage.getItem(PK);
@@ -218,9 +224,11 @@ $('b-verleng').addEventListener('click',()=>stuur({type:'verleng'},'f-leider'));
 
 // ---- spelen ----
 $('b-gooi').addEventListener('click',()=>{$('b-gooi').disabled=true;stuur({type:'gooi'},'f-spel');});
-$('s-keuze').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('s-keuze').querySelectorAll('button').forEach(x=>x.disabled=true);stuur({type:'kies',id:b.dataset.id},'f-spel');});
+$('s-keuze').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tactiek){$('s-keuze').querySelectorAll('button').forEach(x=>x.disabled=true);stuur({type:'tactiek',keuze:b.dataset.tactiek},'f-spel');return;}$('s-keuze').querySelectorAll('button').forEach(x=>x.disabled=true);stuur({type:'kies',id:b.dataset.id},'f-spel');});
 let windOpen=false;
-$('s-kaarten').addEventListener('click',e=>{const c=e.target.closest('[data-kaart=wind]');if(!c)return;windOpen=!windOpen;render();});
+let mijnOpen=false;
+$('s-kaarten').addEventListener('click',e=>{const c=e.target.closest('[data-kaart]');if(!c)return;if(c.dataset.kaart==='wind'){windOpen=!windOpen;mijnOpen=false;}else{mijnOpen=!mijnOpen;windOpen=false;}render();});
+$('s-mijn').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;mijnOpen=false;if(await stuur({type:'leg_mijn',vakje:+b.dataset.v},'f-spel'))$('f-spel').textContent=`Je mijn ligt nu verstopt op vakje ${b.dataset.v}. Niemand weet het!`;render();});
 $('s-wind').innerHTML=[1,2,3,4,5,6].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('');
 $('s-wind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;windOpen=false;stuur({type:'gooi',wind:+b.dataset.n},'f-spel');render();});
 
@@ -288,24 +296,39 @@ function render(){
   $('s-ronde').textContent=`Ronde ${S.ronde} van ${S.rondes}`;
   const mijnBeurt=S.beurt===pid,wacht=bezig(),keuze=S.ik&&S.ik.keuze;
   const beurtNaam=(S.spelers.find(p=>p.pid===S.beurt)||{}).naam;
+  const tac=S.tactiek,ikVecht=!!(tac&&(tac.aanvaller===pid||tac.verdediger===pid)),gekozen=S.ik&&S.ik.tactiekKeuze;
+  const naamVan=id=>(S.spelers.find(p=>p.pid===id)||{}).naam;
   let t;
-  if(mijnBeurt&&wacht)t='Kijk naar de tv…';
+  if(tac){const tegen=naamVan(tac.aanvaller===pid?tac.verdediger:tac.aanvaller),rest=Math.max(0,Math.ceil(tac.tot-(Date.now()/1000+skew)));
+    if(ikVecht&&!gekozen)t=`Zeeslag tegen ${tegen}! Kies in het geheim je tactiek. Wie wint, krijgt +2. (nog ${rest} s)`;
+    else if(ikVecht)t=`Je koos ${TAC[gekozen][0]}. Wachten op ${tegen}…`;
+    else t=`${naamVan(tac.aanvaller)} en ${naamVan(tac.verdediger)} kiezen in het geheim hun tactiek…`;}
+  else if(mijnBeurt&&wacht)t='Kijk naar de tv…';
   else if(mijnBeurt&&keuze)t=keuze.tekst;
   else if(mijnBeurt)t=S.ik.herworpMag?'Jij bent aan de beurt! Jij mag deze beurt één keer opnieuw gooien.':'Jij bent aan de beurt, kapitein!';
   else if(wacht)t=`${beurtNaam} is aan de beurt. Kijk naar de tv…`;
   else t=`${beurtNaam} is aan de beurt. ${S.tekst||''}`;
   $('s-msg').textContent=t;$('s-msg').classList.toggle('mijn',mijnBeurt&&!wacht);
-  const toonKeuze=mijnBeurt&&!wacht&&keuze&&S.fase==='keuze';
-  $('s-keuze').innerHTML=toonKeuze?keuze.opties.map(o=>`<button type="button" data-id="${esc(o.id)}" class="${o.id==='aanval'?'rood':''}">${esc(o.label)}</button>`).join(''):'';
-  $('s-keuze').style.gridTemplateColumns=toonKeuze&&keuze.opties.length===2?'1fr 1fr':'1fr';
-  $('s-act').hidden=!!toonKeuze;
+  const toonTac=ikVecht&&!gekozen;
+  const toonKeuze=toonTac||(mijnBeurt&&!wacht&&keuze&&S.fase==='keuze');
+  $('s-keuze').innerHTML=toonTac?Object.entries(TAC).map(([id,[n,uit]])=>`<button type="button" class="tac" data-tactiek="${id}">${n}<small>${uit}</small></button>`).join(''):toonKeuze?keuze.opties.map(o=>`<button type="button" data-id="${esc(o.id)}" class="${o.id==='aanval'?'rood':''}">${esc(o.label)}</button>`).join(''):'';
+  $('s-keuze').style.gridTemplateColumns=toonTac?'1fr 1fr 1fr':toonKeuze&&keuze.opties.length===2?'1fr 1fr':'1fr';
+  if(tac){clearTimeout(window.tacTimer);window.tacTimer=setTimeout(render,1000);}
+  $('s-act').hidden=!!toonKeuze||(tac&&!toonTac&&ikVecht);
   $('b-gooi').disabled=!(mijnBeurt&&!wacht&&S.fase==='gooien');
   const kaarten=(S.ik&&S.ik.kaarten)||[];
   const heeftWind=kaarten.some(k=>k.id==='wind');
   if(!heeftWind||$('b-gooi').disabled)windOpen=false;
   $('s-wind').classList.toggle('on',windOpen);
+  const heeftMijn=kaarten.some(k=>k.id==='mijn'),mijnen=(S.ik&&S.ik.mijnen)||[];
+  const vrij=S.vakjes.map((v,i)=>i).filter(i=>S.vakjes[i].eigenaar===pid&&!mijnen.includes(i));
+  if(!heeftMijn||$('b-gooi').disabled)mijnOpen=false;
+  $('s-mijn').hidden=!mijnOpen;
+  $('s-mijn').innerHTML=vrij.length?vrij.map(i=>`<button type="button" class="mijn" data-v="${i}">Vakje ${i}<small>${eilandVan(i)}</small></button>`).join(''):'<p class="small">Je hebt nog geen eigen water zonder mijn. Koop eerst een vakje.</p>';
+  $('s-mijn').style.gridTemplateColumns='1fr 1fr';
   $('s-kaarten').innerHTML=(S.ik.missie?`<div class="card missie${me.missieKlaar?' klaar':''}"><i></i><b>Geheime missie</b><span>${esc(S.ik.missie)}</span></div>`:'')+
-    kaarten.map(k=>`<div class="card" ${k.id==='wind'?'data-kaart="wind" role="button" tabindex="0"':''}><i style="background:${KAART[k.id][0]}"></i><b>${esc(k.naam)}</b><span>${KAART[k.id][1]}${k.id==='wind'&&!$('b-gooi').disabled?'. Tik om te gebruiken.':''}</span></div>`).join('');
+    kaarten.map(k=>`<div class="card" ${['wind','mijn'].includes(k.id)?`data-kaart="${k.id}" role="button" tabindex="0"`:''}><i style="background:${KAART[k.id][0]}"></i><b>${esc(k.naam)}</b><span>${KAART[k.id][1]}${['wind','mijn'].includes(k.id)&&!$('b-gooi').disabled?'. Tik om te gebruiken.':''}</span></div>`).join('')+
+    (mijnen.length?`<div class="card"><i style="background:#39424d"></i><b>Jouw mijnen</b><span>Geheim op vakje ${mijnen.join(', ')}</span></div>`:'');
   lijst('s-anderen',true);
   clearTimeout(timer);if(wacht)timer=setTimeout(render,Math.max(100,(S.bezigTot-.25-(Date.now()/1000+skew))*1000+50));
 }
