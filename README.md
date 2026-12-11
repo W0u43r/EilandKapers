@@ -2,25 +2,38 @@
 
 Een zelfbedacht piratenbordspel voor 2 tot 4 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad in Safari, allemaal via hetzelfde wifi-netwerk.
 
-## Stand van zaken
+## Spelen
 
-- `ontwerp-3d.html`: speelbare 3D-ontwerpschets in de gekozen stijl (Speelgoed-3D), met het iPad-scherm ernaast.
-- `ontwerp-3d-realistisch.html`: realistischere versie met spiegelend water, echte lucht, terreintexturen en gloed-effecten.
-- `ontwerpen.html`: de vergelijking van de drie beeldstijlen (A, B, C) waaruit stijl A is gekozen.
-- `lib/`: Three.js r128 met losse onderdelen (water, lucht, nabewerking). In `lib/Water.js` is de luchtspiegeling gehalveerd.
+Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
+
+1. Start de server op de Mac:
+
+   ```bash
+   python3 server.py
+   ```
+
+   Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads de Mac niet bereiken.
+2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
+3. Elke speler scant met de iPad de QR-code op de tv, of typt het adres dat eronder staat. De iPads moeten op hetzelfde wifi-netwerk zitten.
+4. Iedereen kiest een naam en een kleur. De eerste speler kiest hoe lang jullie spelen en start het spel.
+
+De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
+
+## Bestanden
+
+- `server.py`: de spelserver. Bewaakt de spelregels, houdt de stand bij en stuurt elke verandering live naar de tv en de iPads.
+- `tv.html`: het bord op de tv, de realistische 3D-versie.
+- `speler.html`: het scherm op de iPad van elke speler.
+- `spelregels.md`: de volledige spelregels.
+- `ontwerp-3d.html`, `ontwerp-3d-realistisch.html`, `ontwerpen.html`: de eerdere ontwerpschetsen.
+- `lib/`: Three.js r128 met losse onderdelen (water, lucht, nabewerking) en een QR-code-bibliotheek (MIT). In `lib/Water.js` is de luchtspiegeling gehalveerd.
 - `lib/tex/`: texturen van Poly Haven (CC0), zie `lib/tex/BRON.txt`.
 
-## Lokaal bekijken
-
-```bash
-python3 -m http.server 8739
-```
-
-Open daarna http://localhost:8739/ontwerp-3d.html.
+Testen met meerdere spelers op één computer kan door achter het spelersadres een eigen achtervoegsel te zetten, zoals `/speler#a` en `/speler#b`.
 
 ## Spelidee in het kort
 
-- 12 rondes van ongeveer 40 tot 50 minuten; wie de meeste sterren heeft, wint.
-- Niemand valt af; wie achterloopt, krijgt gunstige wind.
+- 8, 12 of 16 rondes; 12 rondes duren ongeveer 40 tot 50 minuten. Wie de meeste sterren heeft, wint.
+- Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Eerst plunderen, pas bij een tweede overwinning het eiland veroveren.
 - Finale: de kraken valt aan en iedereen verdedigt samen.

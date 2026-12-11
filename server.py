@@ -1,0 +1,731 @@
+#!/usr/bin/env python3
+"""Eilandkapers-server.
+
+Start op de Mac met:  python3 server.py
+Open dan op de Mac (tv):  http://localhost:8739/tv
+Spelers openen op hun iPad het adres dat op de tv staat (of scannen de QR-code).
+
+Alleen Python 3 nodig, geen extra pakketten. De server houdt de spelstand bij,
+controleert de spelregels en stuurt elke verandering live (Server-Sent Events)
+naar de tv en de iPads.
+"""
+import json
+import os
+import queue
+import random
+import socket
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+POORT = int(os.environ.get('POORT', '8739'))
+MAP = os.path.dirname(os.path.abspath(__file__))
+
+KLEUREN = ['rood', 'blauw', 'groen', 'geel']
+EILANDEN = {  # naam: (prijs, basistol)
+    'Palmeiland': (60, 20),
+    'Spookeiland': (80, 30),
+    'Vulkaaneiland': (100, 40),
+    'IJseiland': (120, 50),
+}
+SPECIAAL = {0: 'haven', 6: 'schat', 12: 'storm', 18: 'markt'}
+KAARTEN = [  # id, naam, uitleg, gewicht
+    ('munten', 'Gouden munten', '+40 goud', 3),
+    ('buit', 'Piratenbuit', '+70 goud', 2),
+    ('matroos', 'Nieuwe matroos', '+1 bemanning', 2),
+    ('wind', 'Gunstige wind', 'Kies zelf je volgende worp', 2),
+    ('kogel', 'Kanonskogel', '+1 in je volgende zeeslag', 2),
+    ('kaart', 'Schatkaart', '+1 ster', 2),
+    ('lek', 'Lek in het schip', '-30 goud', 2),
+]
+BEWAARKAARTEN = {'wind': 'Gunstige wind', 'kogel': 'Kanonskogel'}
+MISSIES = [
+    ('vulkaan2', 'Bezit 2 vakjes bij Vulkaaneiland'),
+    ('slagen2', 'Win 2 zeeslagen'),
+    ('fort', 'Bouw een fort'),
+    ('rijk', 'Heb 450 goud of meer'),
+    ('drie', 'Bezit vakjes bij 3 verschillende eilanden'),
+    ('haven3', 'Kom 3 keer langs de thuishaven'),
+    ('ijs2', 'Bezit 2 vakjes bij IJseiland'),
+]
+DUUR = {  # milliseconden die de tv nodig heeft voor een animatie
+    'beurt': 1000, 'worp': 1600, 'stap': 380, 'goud': 1000, 'koop': 1100, 'bouw': 1200,
+    'tol': 1300, 'slag': 5600, 'kaart': 1900, 'storm': 1800, 'markt': 1000, 'missie': 1800,
+    'kraken': 3400, 'krakenuitslag': 4500, 'einde': 1500, 'tekst': 900,
+}
+
+
+def eiland_van(i):
+    if 1 <= i <= 5:
+        return 'Palmeiland'
+    if 7 <= i <= 11:
+        return 'Spookeiland'
+    if 13 <= i <= 17:
+        return 'Vulkaaneiland'
+    if 19 <= i <= 23:
+        return 'IJseiland'
+    return None
+
+
+def eigen_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(('10.255.255.255', 1))  # er wordt niets verstuurd
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return '127.0.0.1'
+
+
+class Fout(Exception):
+    pass
+
+
+class Spel:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.clients = []
+        self.spelers = []
+        self.nieuw = []
+        self.seq = 0
+        self.nieuw_spel([])
+
+    # ---------- basis ----------
+    def nieuw_spel(self, spelers):
+        self.fase = 'lobby'
+        self.spelers = spelers
+        self.vakjes = [{'eigenaar': None, 'niveau': 0, 'geplunderd': None, 'schild': False} for _ in range(24)]
+        self.ronde = 1
+        self.rondes = 12
+        self.beurt = 0
+        self.keuze = None
+        self.worp = 0
+        self.kraken = None
+        self.uitslag = None
+        self.bezig_tot = 0.0
+        self.tekst = 'Wacht op spelers…'
+        for p in spelers:
+            self.reset_speler(p)
+
+    def reset_speler(self, p):
+        p.update(goud=300, bemanning=4, pos=0, kaarten=[], missie=None, missie_klaar=False,
+                 bonus=0, slagen=0, langs=0, herworp=False, laatste_aanval=None)
+
+    def speler(self, pid):
+        for p in self.spelers:
+            if p['pid'] == pid:
+                return p
+        return None
+
+    def aan_de_beurt(self):
+        return self.spelers[self.beurt] if self.spelers and self.fase not in ('lobby', 'einde') else None
+
+    def ev(self, soort, duur=None, **data):
+        self.seq += 1
+        e = {'seq': self.seq, 'type': soort}
+        e.update(data)
+        self.nieuw.append(e)
+        d = DUUR.get(soort, 900) if duur is None else duur
+        self.bezig_tot = max(self.bezig_tot, time.time()) + d / 1000.0
+
+    def melding(self, tekst):
+        self.tekst = tekst
+
+    # ---------- telling ----------
+    def eilandheer(self, eiland):
+        tel = {}
+        for i, v in enumerate(self.vakjes):
+            if eiland_van(i) == eiland and v['eigenaar']:
+                tel[v['eigenaar']] = tel.get(v['eigenaar'], 0) + 1
+        for pid, n in tel.items():
+            if n >= 3:
+                return pid
+        return None
+
+    def sterren(self, p):
+        n = p['bonus'] + (3 if p['missie_klaar'] else 0)
+        for v in self.vakjes:
+            if v['eigenaar'] == p['pid']:
+                n += 1 + (1 if v['niveau'] >= 1 else 0) + (1 if v['niveau'] >= 2 else 0)
+        for e in EILANDEN:
+            if self.eilandheer(e) == p['pid']:
+                n += 2
+        return n
+
+    def koploper(self):
+        if len(self.spelers) < 2:
+            return None
+        s = sorted(self.spelers, key=self.sterren, reverse=True)
+        return s[0]['pid'] if self.sterren(s[0]) > self.sterren(s[1]) else None
+
+    def is_laatste(self, p):
+        if len(self.spelers) < 2:
+            return False
+        mijn = self.sterren(p)
+        return all(self.sterren(q) > mijn for q in self.spelers if q is not p)
+
+    def tol(self, i):
+        v = self.vakjes[i]
+        e = eiland_van(i)
+        t = EILANDEN[e][1] * (1, 2, 3)[v['niveau']]
+        if self.eilandheer(e) == v['eigenaar']:
+            t *= 2
+        return t
+
+    def missie_gehaald(self, p):
+        mid = p['missie'][0]
+        eigen = [i for i, v in enumerate(self.vakjes) if v['eigenaar'] == p['pid']]
+        if mid == 'vulkaan2':
+            return sum(1 for i in eigen if eiland_van(i) == 'Vulkaaneiland') >= 2
+        if mid == 'ijs2':
+            return sum(1 for i in eigen if eiland_van(i) == 'IJseiland') >= 2
+        if mid == 'slagen2':
+            return p['slagen'] >= 2
+        if mid == 'fort':
+            return any(self.vakjes[i]['niveau'] == 2 for i in eigen)
+        if mid == 'rijk':
+            return p['goud'] >= 450
+        if mid == 'drie':
+            return len({eiland_van(i) for i in eigen}) >= 3
+        if mid == 'haven3':
+            return p['langs'] >= 3
+        return False
+
+    def check_missies(self):
+        for p in self.spelers:
+            if p['missie'] and not p['missie_klaar'] and self.missie_gehaald(p):
+                p['missie_klaar'] = True
+                self.ev('missie', pid=p['pid'])
+
+    # ---------- acties ----------
+    def actie(self, pid, d):
+        soort = d.get('type')
+        p = self.speler(pid)
+        if soort == 'meedoen':
+            return self.meedoen(pid, d)
+        if p is None:
+            raise Fout('Je doet nog niet mee.')
+        if soort == 'weg':
+            if self.fase != 'lobby':
+                raise Fout('Het spel is al begonnen.')
+            self.spelers.remove(p)
+            return
+        if soort == 'start':
+            return self.start(p, d)
+        if soort == 'opnieuw':
+            if self.fase != 'einde' or self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kan opnieuw beginnen.')
+            self.nieuw_spel(self.spelers)
+            self.ev('tekst', tekst='Nieuw spel')
+            return
+        if soort == 'kraken':
+            return self.kraken_inzet(p, d)
+        if soort == 'krakenverder':
+            if self.fase != 'kraken' or self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kan dit.')
+            return self.kraken_uitslag()
+        # beurt-acties
+        if self.aan_de_beurt() is not p:
+            raise Fout('Je bent niet aan de beurt.')
+        if time.time() < self.bezig_tot - 0.25:
+            raise Fout('Even wachten, kijk naar de tv.')
+        if soort == 'gooi':
+            return self.gooi(p, d.get('wind'))
+        if soort == 'kies':
+            return self.kies(p, d.get('id'))
+        raise Fout('Onbekende actie.')
+
+    def meedoen(self, pid, d):
+        naam = str(d.get('naam', '')).strip()[:14]
+        kleur = d.get('kleur')
+        if not naam:
+            raise Fout('Vul je naam in.')
+        if kleur not in KLEUREN:
+            raise Fout('Kies een kleur.')
+        p = self.speler(pid)
+        if any(q['kleur'] == kleur and q is not p for q in self.spelers):
+            raise Fout('Die kleur is al gekozen.')
+        if p:
+            p['naam'] = naam
+            p['kleur'] = kleur
+            return
+        if self.fase != 'lobby':
+            raise Fout('Het spel is al begonnen. Wacht tot het volgende spel.')
+        if len(self.spelers) >= 4:
+            raise Fout('Er doen al 4 kapiteins mee.')
+        p = {'pid': pid, 'naam': naam, 'kleur': kleur}
+        self.reset_speler(p)
+        self.spelers.append(p)
+        self.melding(f'{naam} doet mee!')
+
+    def start(self, p, d):
+        if self.fase != 'lobby':
+            raise Fout('Het spel is al begonnen.')
+        if self.spelers[0] is not p:
+            raise Fout('De eerste speler start het spel.')
+        if len(self.spelers) < 2:
+            raise Fout('Je hebt minstens 2 kapiteins nodig.')
+        r = int(d.get('rondes', 12))
+        self.rondes = r if r in (8, 12, 16) else 12
+        missies = random.sample(MISSIES, len(self.spelers))
+        for q, m in zip(self.spelers, missies):
+            self.reset_speler(q)
+            q['missie'] = m
+        self.ronde = 1
+        self.beurt = 0
+        self.fase = 'gooien'
+        self.ev('beurt', pid=self.spelers[0]['pid'], ronde=1)
+        self.melding(f"{self.spelers[0]['naam']} is aan de beurt.")
+
+    def gooi(self, p, wind):
+        if self.fase != 'gooien':
+            raise Fout('Je kunt nu niet gooien.')
+        if wind is not None:
+            if 'wind' not in p['kaarten'] or int(wind) not in range(1, 7):
+                raise Fout('Je hebt geen Gunstige wind.')
+            p['kaarten'].remove('wind')
+            n = int(wind)
+            self.ev('worp', pid=p['pid'], n=n, wind=True)
+            return self.beweeg(p, n)
+        n = random.randint(1, 6)
+        self.worp = n
+        self.ev('worp', pid=p['pid'], n=n)
+        if self.is_laatste(p) and not p['herworp']:
+            self.fase = 'keuze'
+            self.keuze = {'soort': 'herworp', 'tekst': f'Je gooit {n}. Jij mag nog één keer gooien.',
+                          'opties': [{'id': 'vaar', 'label': f'Varen met {n}'}, {'id': 'opnieuw', 'label': 'Opnieuw gooien'}]}
+            self.melding(f"{p['naam']} gooit {n}…")
+            return
+        self.beweeg(p, n)
+
+    def beweeg(self, p, n):
+        van = p['pos']
+        langs = False
+        for k in range(1, n + 1):
+            if (van + k) % 24 == 0:
+                langs = True
+        p['pos'] = (van + n) % 24
+        self.ev('beweeg', duur=n * DUUR['stap'] + 400, pid=p['pid'], van=van, stappen=n)
+        if langs:
+            p['goud'] += 50
+            p['langs'] += 1
+            self.ev('goud', pid=p['pid'], bedrag=50, vakje=0)
+        self.land(p)
+
+    def land(self, p):
+        i = p['pos']
+        soort = SPECIAAL.get(i)
+        naam = p['naam']
+        if soort == 'haven':
+            p['goud'] += 50
+            self.ev('goud', pid=p['pid'], bedrag=50, vakje=0)
+            self.melding(f'{naam} landt in de Thuishaven: +50 goud extra!')
+            return self.einde_beurt()
+        if soort == 'schat':
+            return self.trek_kaart(p)
+        if soort == 'storm':
+            if p['bemanning'] > 1 and p['goud'] >= 40:
+                return self.vraag(p, 'storm', 'Storm! Wat kies je?',
+                                  [('goud', 'Betaal 40 goud'), ('man', 'Verlies 1 bemanningslid')])
+            if p['bemanning'] > 1:
+                return self.kies_storm(p, 'man')
+            return self.kies_storm(p, 'goud')
+        if soort == 'markt':
+            opties = []
+            if p['goud'] >= 30 and p['bemanning'] < 8:
+                opties.append(('m1', '1 matroos (30)'))
+            if p['goud'] >= 60 and p['bemanning'] < 7:
+                opties.append(('m2', '2 matrozen (60)'))
+            if p['goud'] >= 40:
+                opties.append(('kogel', 'Kanonskogel (40)'))
+            opties.append(('niets', 'Niets kopen'))
+            return self.vraag(p, 'markt', 'Welkom op de markt!', opties)
+        v = self.vakjes[i]
+        eiland = eiland_van(i)
+        prijs, basistol = EILANDEN[eiland]
+        if v['eigenaar'] is None:
+            if p['goud'] >= prijs:
+                return self.vraag(p, 'kopen', f'Vrij water bij {eiland}.',
+                                  [('koop', f'Kopen ({prijs} goud)'), ('niets', 'Doorvaren')])
+            self.melding(f'{naam} heeft te weinig goud om hier te kopen.')
+            return self.einde_beurt()
+        if v['eigenaar'] == p['pid']:
+            if v['niveau'] < 2:
+                kosten = prijs // 2 if v['niveau'] == 0 else prijs
+                wat = 'een haven' if v['niveau'] == 0 else 'een fort'
+                if p['goud'] >= kosten:
+                    return self.vraag(p, 'bouwen', f'Je eigen water bij {eiland}.',
+                                      [('bouw', f'Bouw {wat} ({kosten})'), ('niets', 'Niets doen')])
+            self.melding(f'{naam} vaart door eigen water.')
+            return self.einde_beurt()
+        eigenaar = self.speler(v['eigenaar'])
+        t = self.tol(i)
+        opties = [('tol', f'Betaal {t} tol')]
+        reden = ''
+        if v['schild']:
+            reden = ' Dit vakje heeft een schild.'
+        elif p['bemanning'] < 1:
+            reden = ' Je hebt geen bemanning om aan te vallen.'
+        elif p['laatste_aanval'] == eigenaar['pid']:
+            reden = f" Je viel {eigenaar['naam']} net al aan."
+        else:
+            opties.append(('aanval', 'Val aan!'))
+        return self.vraag(p, 'vijand', f"Water van {eigenaar['naam']} bij {eiland}.{reden}", opties)
+
+    def vraag(self, p, soort, tekst, opties):
+        self.fase = 'keuze'
+        self.keuze = {'soort': soort, 'tekst': tekst, 'opties': [{'id': a, 'label': b} for a, b in opties]}
+        self.melding(f"{p['naam']}: {tekst}")
+
+    def kies(self, p, oid):
+        if self.fase != 'keuze' or not self.keuze:
+            raise Fout('Er is nu niets te kiezen.')
+        if oid not in [o['id'] for o in self.keuze['opties']]:
+            raise Fout('Die keuze bestaat niet.')
+        soort = self.keuze['soort']
+        self.keuze = None
+        self.fase = 'gooien'
+        i = p['pos']
+        if soort == 'herworp':
+            p['herworp'] = True
+            if oid == 'opnieuw':
+                n = random.randint(1, 6)
+                self.ev('worp', pid=p['pid'], n=n)
+                return self.beweeg(p, n)
+            return self.beweeg(p, self.worp)
+        if soort == 'storm':
+            return self.kies_storm(p, oid)
+        if soort == 'markt':
+            if oid == 'm1':
+                p['goud'] -= 30
+                p['bemanning'] += 1
+                t = 'huurt 1 matroos'
+            elif oid == 'm2':
+                p['goud'] -= 60
+                p['bemanning'] += 2
+                t = 'huurt 2 matrozen'
+            elif oid == 'kogel':
+                p['goud'] -= 40
+                p['kaarten'].append('kogel')
+                t = 'koopt een Kanonskogel'
+            else:
+                t = 'kijkt rond op de markt'
+            self.ev('markt', pid=p['pid'], tekst=t)
+            self.melding(f"{p['naam']} {t}.")
+            return self.einde_beurt()
+        v = self.vakjes[i]
+        prijs, basistol = EILANDEN[eiland_van(i)]
+        if soort == 'kopen':
+            if oid == 'koop':
+                p['goud'] -= prijs
+                v.update(eigenaar=p['pid'], niveau=0, geplunderd=None, schild=False)
+                self.ev('koop', pid=p['pid'], vakje=i)
+                self.melding(f"{p['naam']} koopt water bij {eiland_van(i)}.")
+            else:
+                self.melding(f"{p['naam']} vaart door.")
+            return self.einde_beurt()
+        if soort == 'bouwen':
+            if oid == 'bouw':
+                p['goud'] -= prijs // 2 if v['niveau'] == 0 else prijs
+                v['niveau'] += 1
+                self.ev('bouw', pid=p['pid'], vakje=i, niveau=v['niveau'])
+                self.melding(f"{p['naam']} bouwt {'een haven' if v['niveau'] == 1 else 'een fort'}!")
+            return self.einde_beurt()
+        if soort == 'vijand':
+            eigenaar = self.speler(v['eigenaar'])
+            if oid == 'tol':
+                self.betaal_tol(p, eigenaar, i)
+                return self.einde_beurt()
+            return self.zeeslag(p, eigenaar, i)
+
+    def kies_storm(self, p, oid):
+        if oid == 'man':
+            p['bemanning'] -= 1
+            t = 'verliest 1 bemanningslid in de storm'
+        else:
+            b = min(40, p['goud'])
+            p['goud'] -= b
+            t = f'betaalt {b} goud aan de storm'
+        self.ev('storm', pid=p['pid'], vakje=12, tekst=t)
+        self.melding(f"{p['naam']} {t}.")
+        return self.einde_beurt()
+
+    def betaal_tol(self, p, q, i):
+        b = min(self.tol(i), p['goud'])
+        p['goud'] -= b
+        q['goud'] += b
+        self.ev('tol', van=p['pid'], naar=q['pid'], bedrag=b, vakje=i)
+        self.melding(f"{p['naam']} betaalt {b} tol aan {q['naam']}.")
+
+    def trek_kaart(self, p):
+        kid, naam, uitleg, _ = random.choices(KAARTEN, weights=[k[3] for k in KAARTEN])[0]
+        if kid == 'munten':
+            p['goud'] += 40
+        elif kid == 'buit':
+            p['goud'] += 70
+        elif kid == 'matroos':
+            p['bemanning'] = min(8, p['bemanning'] + 1)
+        elif kid == 'kaart':
+            p['bonus'] += 1
+        elif kid == 'lek':
+            p['goud'] -= min(30, p['goud'])
+        else:
+            p['kaarten'].append(kid)
+        self.ev('kaart', pid=p['pid'], vakje=6, kaart=kid, naam=naam, uitleg=uitleg)
+        self.melding(f"{p['naam']} vindt in de schatkist: {naam} ({uitleg}).")
+        return self.einde_beurt()
+
+    def zeeslag(self, p, q, i):
+        v = self.vakjes[i]
+        basistol = EILANDEN[eiland_van(i)][1]
+        was_koploper = self.koploper() == q['pid']
+        a = random.randint(1, 6)
+        d = random.randint(1, 6)
+        a_extra = d_extra = 0
+        if 'kogel' in p['kaarten']:
+            p['kaarten'].remove('kogel')
+            a_extra += 1
+        fort = v['niveau'] == 2
+        if fort:
+            d_extra += 1
+        if 'kogel' in q['kaarten']:
+            q['kaarten'].remove('kogel')
+            d_extra += 1
+        p['laatste_aanval'] = q['pid']
+        v['schild'] = True
+        buit = 0
+        if a + a_extra > d + d_extra:
+            p['slagen'] += 1
+            if v['geplunderd'] == p['pid']:
+                v.update(eigenaar=p['pid'], niveau=max(0, v['niveau'] - 1), geplunderd=None)
+                uitkomst = 'verover'
+                t = f"{p['naam']} verovert het water van {q['naam']}!"
+            else:
+                buit = min(q['goud'], basistol * 2)
+                q['goud'] -= buit
+                p['goud'] += buit
+                v['geplunderd'] = p['pid']
+                uitkomst = 'plunder'
+                t = f"{p['naam']} plundert {q['naam']}: {buit} goud!"
+            if was_koploper:
+                p['bonus'] += 1
+                t += ' Premie op de koploper: +1 ster!'
+        else:
+            p['bemanning'] = max(0, p['bemanning'] - 1)
+            uitkomst = 'verloren'
+            b = min(self.tol(i), p['goud'])
+            p['goud'] -= b
+            q['goud'] += b
+            buit = b
+            t = f"{q['naam']} slaat de aanval af! {p['naam']} verliest 1 bemanningslid en betaalt {b} tol."
+        self.ev('slag', aanvaller=p['pid'], verdediger=q['pid'], vakje=i, a=a, a_extra=a_extra,
+                d=d, d_extra=d_extra, d_fort=fort, uitkomst=uitkomst, buit=buit, premie=was_koploper and uitkomst != 'verloren')
+        self.melding(t)
+        return self.einde_beurt()
+
+    def einde_beurt(self):
+        self.keuze = None
+        self.check_missies()
+        cur = self.spelers[self.beurt]
+        for v in self.vakjes:
+            if v['eigenaar'] == cur['pid']:
+                v['schild'] = False
+        self.beurt = (self.beurt + 1) % len(self.spelers)
+        if self.beurt == 0:
+            self.ronde += 1
+            if self.ronde > self.rondes:
+                return self.start_kraken()
+        nxt = self.spelers[self.beurt]
+        nxt['herworp'] = False
+        self.fase = 'gooien'
+        self.ev('beurt', pid=nxt['pid'], ronde=self.ronde)
+
+    # ---------- finale ----------
+    def start_kraken(self):
+        self.ronde = self.rondes
+        self.fase = 'kraken'
+        sterkte = 3 + 2 * len(self.spelers) + random.randint(1, 6)
+        self.kraken = {'sterkte': sterkte, 'inzet': {}}
+        self.ev('kraken', sterkte=sterkte)
+        self.melding('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.')
+
+    def kraken_inzet(self, p, d):
+        if self.fase != 'kraken':
+            raise Fout('De kraken is er nu niet.')
+        n = int(d.get('aantal', 0))
+        if n < 0 or n > p['bemanning']:
+            raise Fout('Zoveel bemanning heb je niet.')
+        self.kraken['inzet'][p['pid']] = n
+        if len(self.kraken['inzet']) == len(self.spelers):
+            self.kraken_uitslag()
+
+    def kraken_uitslag(self):
+        inzet = self.kraken['inzet']
+        totaal = sum(inzet.values())
+        gewonnen = totaal >= self.kraken['sterkte']
+        if gewonnen:
+            hoogste = max(inzet.values()) if inzet else 0
+            for p in self.spelers:
+                n = inzet.get(p['pid'], 0)
+                if n >= 1:
+                    p['bonus'] += 1
+                if n == hoogste and n >= 1:
+                    p['bonus'] += 2
+        else:
+            for p in self.spelers:
+                p['goud'] -= min(50, p['goud'])
+        self.ev('krakenuitslag', totaal=totaal, sterkte=self.kraken['sterkte'], gewonnen=gewonnen, inzet=inzet)
+        rijkst = max(p['goud'] for p in self.spelers)
+        for p in self.spelers:
+            if p['goud'] == rijkst:
+                p['bonus'] += 2
+        self.check_missies()
+        rang = sorted(self.spelers, key=lambda p: (self.sterren(p), p['goud']), reverse=True)
+        self.uitslag = [{'pid': p['pid'], 'sterren': self.sterren(p), 'goud': p['goud']} for p in rang]
+        self.fase = 'einde'
+        self.ev('einde', winnaar=rang[0]['pid'])
+        self.melding(f"{rang[0]['naam']} wint Eilandkapers!")
+
+    # ---------- staat ----------
+    def staat(self, pid=None):
+        cur = self.aan_de_beurt()
+        s = {
+            'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
+            'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
+            'bezigTot': self.bezig_tot, 'nu': time.time(), 'url': URL,
+            'koploper': self.koploper() if self.fase != 'lobby' else None,
+            'vakjes': self.vakjes,
+            'spelers': [{
+                'pid': p['pid'], 'naam': p['naam'], 'kleur': p['kleur'], 'goud': p['goud'],
+                'bemanning': p['bemanning'], 'pos': p['pos'], 'sterren': self.sterren(p),
+                'kaarten': len(p['kaarten']), 'missieKlaar': p['missie_klaar'],
+                'online': any(c['pid'] == p['pid'] for c in self.clients),
+            } for p in self.spelers],
+            'kraken': {'sterkte': self.kraken['sterkte'], 'klaar': list(self.kraken['inzet'].keys())} if self.kraken else None,
+            'uitslag': self.uitslag,
+            'keuzeTekst': self.keuze['tekst'] if self.keuze else None,
+        }
+        p = self.speler(pid) if pid else None
+        if p:
+            s['ik'] = {
+                'pid': p['pid'], 'missie': p['missie'][1] if p['missie'] else None,
+                'kaarten': [{'id': k, 'naam': BEWAARKAARTEN[k]} for k in p['kaarten']],
+                'keuze': self.keuze if cur is p else None,
+                'herworpMag': self.is_laatste(p) and not p['herworp'],
+                'host': self.spelers[0] is p,
+                'krakenInzet': self.kraken['inzet'].get(p['pid']) if self.kraken else None,
+            }
+        return s
+
+    def verstuur(self):
+        nieuw, self.nieuw = self.nieuw, []
+        for c in list(self.clients):
+            bericht = {'staat': self.staat(c['pid']), 'events': nieuw}
+            c['q'].put(json.dumps(bericht))
+
+
+SPEL = Spel()
+IP = eigen_ip()
+URL = f'http://{IP}:{POORT}/speler'
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=MAP, **kw)
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def end_headers(self):
+        if self.path.split('?')[0].endswith(('.html', '.js', '/tv', '/speler')):
+            self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path in ('/', '/tv'):
+            self.path = '/tv.html'
+        elif u.path == '/speler':
+            self.path = '/speler.html'
+        elif u.path == '/stroom':
+            return self.stroom(parse_qs(u.query))
+        return super().do_GET()
+
+    def stroom(self, q):
+        pid = (q.get('pid') or [None])[0]
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Connection', 'keep-alive')
+        self.end_headers()
+        c = {'q': queue.Queue(), 'pid': pid}
+        with SPEL.lock:
+            SPEL.clients.append(c)
+            c['q'].put(json.dumps({'staat': SPEL.staat(pid), 'events': [], 'begin': True}))
+            SPEL.verstuur()
+        try:
+            while True:
+                try:
+                    data = c['q'].get(timeout=15)
+                    self.wfile.write(f'data: {data}\n\n'.encode())
+                except queue.Empty:
+                    self.wfile.write(b': ping\n\n')
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            with SPEL.lock:
+                if c in SPEL.clients:
+                    SPEL.clients.remove(c)
+                SPEL.verstuur()
+
+    def do_POST(self):
+        if urlparse(self.path).path != '/actie':
+            self.send_error(404)
+            return
+        lengte = int(self.headers.get('Content-Length', 0))
+        try:
+            d = json.loads(self.rfile.read(lengte) or b'{}')
+        except ValueError:
+            d = {}
+        antwoord = {'ok': True}
+        with SPEL.lock:
+            try:
+                SPEL.actie(str(d.get('pid', '')), d)
+            except Fout as e:
+                antwoord = {'ok': False, 'fout': str(e)}
+            except (ValueError, TypeError, KeyError):
+                antwoord = {'ok': False, 'fout': 'Er ging iets mis met deze actie.'}
+            SPEL.verstuur()
+        body = json.dumps(antwoord).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # Een iPad die in slaap valt of een pagina die herlaadt is geen fout.
+        import sys
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
+if __name__ == '__main__':
+    srv = Server(('0.0.0.0', POORT), Handler)
+    print('Eilandkapers draait!')
+    print(f'  Tv (op deze Mac):  http://localhost:{POORT}/tv')
+    print(f'  Spelers (iPad):    {URL}')
+    print('Stoppen: Ctrl+C')
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print('\nTot de volgende keer, kapitein!')

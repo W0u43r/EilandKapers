@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a5f82">
+<title>Eilandkapers – kapitein</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Het iPad-scherm van een kapitein: meedoen, gooien, kiezen. Praat met server.py. */
+:root{color-scheme:light;--sun:#ffd23f;--c:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{font:18px/1.4 Fredoka,system-ui,sans-serif;color:#fff;background:linear-gradient(170deg,#1aa3c9,#0a5f82 55%,#08506e) fixed;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.app{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));display:grid;gap:14px}
+.logo{margin:6px 0 0;text-align:center;font-weight:700;font-size:44px;line-height:1;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
+.box{background:rgba(255,255,255,.14);border-radius:20px;padding:16px}
+h2{margin:0 0 10px;font-size:20px}
+label{display:block;font-size:16px;opacity:.9;margin-bottom:6px}
+input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:12px 14px;border-radius:14px;border:0;color:#0f2f3a;-webkit-user-select:text;user-select:text}
+.kl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.kl button{height:64px;border-radius:16px;border:4px solid transparent;background:var(--k);cursor:pointer;font:600 16px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.kl button.on{border-color:#fff;transform:scale(1.06)}
+.kl button:disabled{opacity:.3}
+.btn{display:block;width:100%;min-height:60px;border:0;border-radius:18px;cursor:pointer;font:700 24px Fredoka,sans-serif;background:linear-gradient(#ffd23f,#ff9a1f);color:#5a2a00;box-shadow:0 6px 0 #c4620f}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #c4620f}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.zacht{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);font-size:20px}
+.fout{min-height:1.4em;margin:0;color:#ffe08a;font-weight:600;text-align:center}
+.hd{display:flex;align-items:center;gap:12px;font-size:22px}
+.hd .fl{width:36px;height:26px;border-radius:5px;background:var(--c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);flex:none}
+.hd b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .sc{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700;color:var(--sun);font-size:26px}
+.hd svg{width:26px;height:26px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.15);display:grid}
+.stats small{font-size:14px;opacity:.85}
+.stats b{font-size:28px;line-height:1.15}
+.msg{margin:0;min-height:60px;font-size:19px;line-height:1.35;background:rgba(0,0,0,.2);border-radius:16px;padding:12px 14px}
+.msg.mijn{background:rgba(255,210,63,.25);outline:3px solid var(--sun)}
+.ch{display:grid;gap:10px}
+.ch button{min-height:62px;border:0;border-radius:16px;font:600 20px/1.15 Fredoka,sans-serif;cursor:pointer;padding:8px 12px;background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.ch button:first-child{background:#3ccf6e;color:#073b1b;box-shadow:0 5px 0 #23964b}
+.ch button.rood{background:#ff5a4b;color:#fff;box-shadow:0 5px 0 #b8302a}
+.ch button:active{transform:translateY(4px);box-shadow:none}
+.act{display:flex;gap:14px;align-items:center}
+.act .btn{flex:1;min-height:84px;font-size:34px}
+.die{flex:none;width:84px;height:84px;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);padding:12px;gap:4px;background:#fff;color:#0a5f82;box-shadow:0 6px 0 #b9cfd8}
+.die span{border-radius:50%;margin:3px}
+.die span.on{background:currentColor}
+.wind{display:none;grid-template-columns:repeat(6,1fr);gap:8px}
+.wind.on{display:grid}
+.wind button{height:56px;border:0;border-radius:14px;background:#3ccf6e;color:#073b1b;font:700 24px Fredoka,sans-serif;box-shadow:0 4px 0 #23964b;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{border-radius:14px;overflow:hidden;background:#fffaf0;color:#3d2a10;box-shadow:0 4px 0 #c99a52;display:grid;align-content:start}
+.card i{display:block;height:9px}
+.card b{font-size:17px;line-height:1.15;padding:8px 10px 0}
+.card span{font-size:15px;line-height:1.25;padding:3px 10px 10px}
+.card.missie i{background:#8e44d6}
+.card.klaar{background:#e9ffe9}
+.card.klaar span::after{content:' ✓ gelukt!';color:#1d7a3a;font-weight:600}
+.ander{display:grid;gap:8px}
+.ander div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-size:17px}
+.ander div.beurt{outline:3px solid var(--sun)}
+.ander i{width:20px;height:14px;border-radius:3px;background:var(--k);flex:none}
+.ander span{margin-left:auto;white-space:nowrap;opacity:.9}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0 14px}
+.stepper button{width:64px;height:64px;border-radius:50%;border:0;font:700 34px Fredoka,sans-serif;background:rgba(255,255,255,.22);color:#fff;cursor:pointer}
+.stepper b{font-size:52px;min-width:70px;text-align:center}
+.rang{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rang li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:19px}
+.rang li:first-child{background:rgba(255,210,63,.35)}
+.rang i{width:20px;height:14px;border-radius:3px;background:var(--k)}
+.rang span{margin-left:auto}
+#l-rondes button{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#l-rondes button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
+.small{font-size:15px;opacity:.85;margin:0;text-align:center}
+.ronde{text-align:center;font-size:16px;opacity:.9;margin:-6px 0 0}
+[hidden]{display:none!important}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1 class="logo">Eilandkapers</h1>
+
+  <section id="v-join" hidden>
+    <div class="box">
+      <h2>Word kapitein</h2>
+      <label for="naam">Je naam</label>
+      <input type="text" id="naam" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="Bijvoorbeeld Sam">
+      <label style="margin-top:14px">Je kleur</label>
+      <div class="kl" id="kleuren"></div>
+    </div>
+    <p class="fout" id="f-join"></p>
+    <button type="button" class="btn" id="b-join">Aan boord!</button>
+  </section>
+
+  <section id="v-lobby" hidden>
+    <div class="box">
+      <div class="hd"><span class="fl"></span><b id="l-naam"></b></div>
+      <h2 style="margin-top:14px">Kapiteins aan boord</h2>
+      <div class="ander" id="l-spelers"></div>
+    </div>
+    <div class="box" id="l-host" hidden>
+      <h2>Hoe lang spelen jullie?</h2>
+      <div class="ch" id="l-rondes" style="grid-template-columns:repeat(3,1fr)"></div>
+      <p class="fout" id="f-lobby"></p>
+      <button type="button" class="btn" id="b-start">Start het spel</button>
+    </div>
+    <p class="small" id="l-wacht"></p>
+    <button type="button" class="btn zacht" id="b-wijzig">Naam of kleur wijzigen</button>
+  </section>
+
+  <section id="v-spel" hidden>
+    <div class="hd"><span class="fl"></span><b id="s-naam"></b><span class="sc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"/></svg><span id="s-sterren">0</span></span></div>
+    <p class="ronde" id="s-ronde"></p>
+    <div class="stats"><div><small>Goud</small><b id="s-goud">0</b></div><div><small>Bemanning</small><b id="s-bem">0</b></div><div><small>Vakjes</small><b id="s-vak">0</b></div></div>
+    <p class="msg" id="s-msg" aria-live="polite"></p>
+    <div class="ch" id="s-keuze"></div>
+    <div class="act" id="s-act"><button type="button" class="btn" id="b-gooi">Gooi!</button><div class="die" id="die" aria-label="Dobbelsteen"></div></div>
+    <div class="wind" id="s-wind"></div>
+    <p class="fout" id="f-spel"></p>
+    <div class="cards" id="s-kaarten"></div>
+    <div class="box"><h2>Andere kapiteins</h2><div class="ander" id="s-anderen"></div></div>
+  </section>
+
+  <section id="v-kraken" hidden>
+    <div class="box" style="text-align:center">
+      <h2 style="font-size:26px">De kraken komt!</h2>
+      <p id="k-uitleg" style="margin:0"></p>
+      <div class="stepper"><button type="button" id="k-min" aria-label="Minder">−</button><b id="k-n">0</b><button type="button" id="k-plus" aria-label="Meer">+</button></div>
+      <button type="button" class="btn" id="b-kraken">Stuur bemanning</button>
+      <p class="small" id="k-wacht" style="margin-top:12px"></p>
+    </div>
+    <button type="button" class="btn zacht" id="b-kverder" hidden>Niet langer wachten</button>
+  </section>
+
+  <section id="v-einde" hidden>
+    <div class="box"><h2 style="font-size:26px;text-align:center" id="e-titel"></h2><ol class="rang" id="e-rang"></ol></div>
+    <button type="button" class="btn" id="b-opnieuw" hidden>Nieuw spel</button>
+    <p class="small" id="e-wacht"></p>
+  </section>
+
+  <p class="small" id="conn"></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800']];
+const KC=Object.fromEntries(KLEUREN.map(k=>[k[0],k[2]]));
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','+1 in je volgende zeeslag']};
+
+const PK='ek-pid'+location.hash; // een #-achtervoegsel geeft een aparte kapitein, handig om op één apparaat te testen
+let pid=localStorage.getItem(PK);
+if(!pid){pid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(PK,pid);}
+let S=null,skew=0,kleur=localStorage.getItem('ek-kleur')||null,wijzig=false,rondes=12,kn=null,lastSeq=0;
+$('naam').value=localStorage.getItem('ek-naam')||'';
+
+const dieEl=$('die');dieEl.innerHTML=Array.from({length:9},()=>'<span></span>').join('');
+const showDie=n=>dieEl.querySelectorAll('span').forEach((e,i)=>e.classList.toggle('on',PIPS[n].includes(i)));
+showDie(1);
+function spin(n){let k=0;const iv=setInterval(()=>{showDie(1+Math.floor(Math.random()*6));if(++k>12){clearInterval(iv);showDie(n);}},80);}
+
+async function stuur(d,foutEl){
+  if(foutEl)$(foutEl).textContent='';
+  try{
+    const r=await fetch('/actie',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pid},d))});
+    const a=await r.json();if(!a.ok&&foutEl)$(foutEl).textContent=a.fout;return a.ok;
+  }catch(e){if(foutEl)$(foutEl).textContent='Geen verbinding met de server.';return false;}
+}
+
+// ---- meedoen ----
+$('kleuren').innerHTML=KLEUREN.map(([id,n,c])=>`<button type="button" data-k="${id}" style="--k:${c}">${n}</button>`).join('');
+$('kleuren').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;kleur=b.dataset.k;render();});
+$('b-join').addEventListener('click',async()=>{
+  const naam=$('naam').value.trim();
+  if(!naam){$('f-join').textContent='Vul je naam in.';return;}
+  if(!kleur){$('f-join').textContent='Kies een kleur.';return;}
+  localStorage.setItem('ek-naam',naam);localStorage.setItem('ek-kleur',kleur);
+  if(await stuur({type:'meedoen',naam,kleur},'f-join')){wijzig=false;}
+});
+$('b-wijzig').addEventListener('click',()=>{wijzig=true;render();});
+$('l-rondes').innerHTML=[[8,'Kort'],[12,'Normaal'],[16,'Lang']].map(([n,t])=>`<button type="button" data-r="${n}">${t}<br><small>${n} rondes</small></button>`).join('');
+$('l-rondes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rondes=+b.dataset.r;render();});
+$('b-start').addEventListener('click',()=>stuur({type:'start',rondes},'f-lobby'));
+
+// ---- spelen ----
+$('b-gooi').addEventListener('click',()=>{$('b-gooi').disabled=true;stuur({type:'gooi'},'f-spel');});
+$('s-keuze').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('s-keuze').querySelectorAll('button').forEach(x=>x.disabled=true);stuur({type:'kies',id:b.dataset.id},'f-spel');});
+let windOpen=false;
+$('s-kaarten').addEventListener('click',e=>{const c=e.target.closest('[data-kaart=wind]');if(!c)return;windOpen=!windOpen;render();});
+$('s-wind').innerHTML=[1,2,3,4,5,6].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('');
+$('s-wind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;windOpen=false;stuur({type:'gooi',wind:+b.dataset.n},'f-spel');render();});
+
+// ---- kraken ----
+$('k-min').addEventListener('click',()=>{kn=Math.max(0,kn-1);render();});
+$('k-plus').addEventListener('click',()=>{kn=Math.min(ik().bemanning,kn+1);render();});
+$('b-kraken').addEventListener('click',()=>stuur({type:'kraken',aantal:kn},'k-wacht'));
+$('b-kverder').addEventListener('click',()=>stuur({type:'krakenverder'}));
+$('b-opnieuw').addEventListener('click',()=>stuur({type:'opnieuw'}));
+
+const ik=()=>S&&S.spelers.find(p=>p.pid===pid);
+const bezig=()=>S&&(Date.now()/1000+skew)<S.bezigTot-.25;
+let timer=null;
+function show(id){for(const v of ['v-join','v-lobby','v-spel','v-kraken','v-einde'])$(v).hidden=v!==id;}
+function render(){
+  if(!S)return;
+  const me=ik();
+  document.documentElement.style.setProperty('--c',me?KC[me.kleur]:'#ffd23f');
+  if(!me||wijzig){
+    show('v-join');
+    if(S.fase!=='lobby'&&!me){$('f-join').textContent='Het spel is al bezig. Wacht tot het volgende spel.';$('b-join').disabled=true;}
+    else{$('b-join').disabled=false;if($('f-join').textContent.startsWith('Het spel is al bezig'))$('f-join').textContent='';}
+    const bezet=S.spelers.filter(p=>p.pid!==pid).map(p=>p.kleur);
+    if(kleur&&bezet.includes(kleur))kleur=null;
+    $('kleuren').querySelectorAll('button').forEach(b=>{b.disabled=bezet.includes(b.dataset.k);b.classList.toggle('on',b.dataset.k===kleur);});
+    $('b-join').textContent=me?'Opslaan':'Aan boord!';
+    return;
+  }
+  const lijst=(el,metStats)=>{$(el).innerHTML=S.spelers.filter(p=>metStats?p.pid!==pid:true).map(p=>`<div class="${S.beurt===p.pid?'beurt':''}" style="--k:${KC[p.kleur]}"><i></i><b>${esc(p.naam)}${p.pid===pid?' (jij)':''}</b><span>${metStats?`★ ${p.sterren} · ${p.goud} goud`:(p.online?'':'niet verbonden')}</span></div>`).join('');};
+  if(S.fase==='lobby'){
+    show('v-lobby');$('l-naam').textContent=me.naam;lijst('l-spelers',false);
+    const host=S.ik&&S.ik.host;$('l-host').hidden=!host;
+    $('l-rondes').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',+b.dataset.r===rondes));
+    $('b-start').disabled=S.spelers.length<2;
+    $('l-wacht').textContent=host?(S.spelers.length<2?'Wacht op nog een kapitein.':''):`Wacht tot ${S.spelers[0].naam} het spel start.`;
+    return;
+  }
+  if(S.fase==='kraken'){
+    show('v-kraken');
+    if(kn===null)kn=Math.min(me.bemanning,Math.ceil(me.bemanning/2));
+    const gestuurd=S.ik&&S.ik.krakenInzet!==null&&S.ik.krakenInzet!==undefined;
+    $('k-uitleg').textContent=`De kraken heeft kracht ${S.kraken.sterkte}. Jij hebt ${me.bemanning} bemanning. Samen moeten jullie minstens ${S.kraken.sterkte} sturen. Wie het meest stuurt, krijgt 3 sterren extra.`;
+    $('k-n').textContent=gestuurd?S.ik.krakenInzet:kn;
+    $('k-min').disabled=$('k-plus').disabled=$('b-kraken').disabled=gestuurd;
+    $('k-wacht').textContent=gestuurd?'Verstuurd! Wachten op de anderen…':'';
+    $('b-kverder').hidden=!(S.ik&&S.ik.host&&gestuurd);
+    return;
+  }
+  kn=null;
+  if(S.fase==='einde'){
+    show('v-einde');
+    const w=S.uitslag&&S.spelers.find(p=>p.pid===S.uitslag[0].pid);
+    $('e-titel').textContent=w?(w.pid===pid?'Jij hebt gewonnen!':`${w.naam} wint!`):'Einde';
+    $('e-rang').innerHTML=(S.uitslag||[]).map(u=>{const p=S.spelers.find(q=>q.pid===u.pid)||{naam:'?',kleur:'rood'};return `<li style="--k:${KC[p.kleur]}"><i></i><b>${esc(p.naam)}</b><span>★ ${u.sterren} · ${u.goud} goud</span></li>`;}).join('');
+    const host=S.ik&&S.ik.host;$('b-opnieuw').hidden=!host;$('e-wacht').textContent=host?'':`${S.spelers[0].naam} kan een nieuw spel starten.`;
+    return;
+  }
+  show('v-spel');
+  $('s-naam').textContent=me.naam;$('s-sterren').textContent=me.sterren;
+  $('s-goud').textContent=me.goud;$('s-bem').textContent=me.bemanning;
+  $('s-vak').textContent=S.vakjes.filter(v=>v.eigenaar===pid).length;
+  $('s-ronde').textContent=`Ronde ${S.ronde} van ${S.rondes}`;
+  const mijnBeurt=S.beurt===pid,wacht=bezig(),keuze=S.ik&&S.ik.keuze;
+  const beurtNaam=(S.spelers.find(p=>p.pid===S.beurt)||{}).naam;
+  let t;
+  if(mijnBeurt&&wacht)t='Kijk naar de tv…';
+  else if(mijnBeurt&&keuze)t=keuze.tekst;
+  else if(mijnBeurt)t=S.ik.herworpMag?'Jij bent aan de beurt! Jij mag deze beurt één keer opnieuw gooien.':'Jij bent aan de beurt, kapitein!';
+  else if(wacht)t=`${beurtNaam} is aan de beurt. Kijk naar de tv…`;
+  else t=`${beurtNaam} is aan de beurt. ${S.tekst||''}`;
+  $('s-msg').textContent=t;$('s-msg').classList.toggle('mijn',mijnBeurt&&!wacht);
+  const toonKeuze=mijnBeurt&&!wacht&&keuze&&S.fase==='keuze';
+  $('s-keuze').innerHTML=toonKeuze?keuze.opties.map(o=>`<button type="button" data-id="${esc(o.id)}" class="${o.id==='aanval'?'rood':''}">${esc(o.label)}</button>`).join(''):'';
+  $('s-keuze').style.gridTemplateColumns=toonKeuze&&keuze.opties.length===2?'1fr 1fr':'1fr';
+  $('s-act').hidden=!!toonKeuze;
+  $('b-gooi').disabled=!(mijnBeurt&&!wacht&&S.fase==='gooien');
+  const kaarten=(S.ik&&S.ik.kaarten)||[];
+  const heeftWind=kaarten.some(k=>k.id==='wind');
+  if(!heeftWind||$('b-gooi').disabled)windOpen=false;
+  $('s-wind').classList.toggle('on',windOpen);
+  $('s-kaarten').innerHTML=(S.ik.missie?`<div class="card missie${me.missieKlaar?' klaar':''}"><i></i><b>Geheime missie</b><span>${esc(S.ik.missie)}</span></div>`:'')+
+    kaarten.map(k=>`<div class="card" ${k.id==='wind'?'data-kaart="wind" role="button" tabindex="0"':''}><i style="background:${KAART[k.id][0]}"></i><b>${esc(k.naam)}</b><span>${KAART[k.id][1]}${k.id==='wind'&&!$('b-gooi').disabled?'. Tik om te gebruiken.':''}</span></div>`).join('');
+  lijst('s-anderen',true);
+  clearTimeout(timer);if(wacht)timer=setTimeout(render,Math.max(100,(S.bezigTot-.25-(Date.now()/1000+skew))*1000+50));
+}
+
+function connect(){
+  const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));
+  es.onopen=()=>{$('conn').textContent='';};
+  es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
+  es.onmessage=ev=>{
+    const d=JSON.parse(ev.data);S=d.staat;skew=S.nu-Date.now()/1000;
+    for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid)spin(e.n);if(e.type==='beurt'&&e.pid===pid&&navigator.vibrate)navigator.vibrate(200);}
+    render();
+  };
+}
+connect();
+}
+</script>
+</body>
+</html>
