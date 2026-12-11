@@ -5,8 +5,10 @@ Een zelfbedacht piratenbordspel voor 2 tot 4 spelers (vanaf ongeveer 9 jaar), ee
 ## Stand van zaken
 
 - `ontwerp-3d.html`: speelbare 3D-ontwerpschets in de gekozen stijl (Speelgoed-3D), met het iPad-scherm ernaast.
+- `ontwerp-3d-realistisch.html`: realistischere versie met spiegelend water, echte lucht, terreintexturen en gloed-effecten.
 - `ontwerpen.html`: de vergelijking van de drie beeldstijlen (A, B, C) waaruit stijl A is gekozen.
-- `lib/three.min.js`: Three.js r128 voor het 3D-bord.
+- `lib/`: Three.js r128 met losse onderdelen (water, lucht, nabewerking). In `lib/Water.js` is de luchtspiegeling gehalveerd.
+- `lib/tex/`: texturen van Poly Haven (CC0), zie `lib/tex/BRON.txt`.
 
 ## Lokaal bekijken
 
