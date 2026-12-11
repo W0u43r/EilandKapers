@@ -508,16 +508,17 @@ const lbls=ISL.map(s=>{const e=document.createElement('span');e.className='lbl';
 
 // ---------- geluid: alles gemaakt met de Web Audio API, zonder geluidsbestanden ----------
 const AC=window.AudioContext||window.webkitAudioContext;
-const au={ctx:null,aan:localStorage.getItem('ek-geluid')!=='uit',muziekAan:localStorage.getItem('ek-muziek')!=='uit'};
+// muziek en effecten (met zee-geruis) apart aan/uit; de eerste iPad regelt dit via de server
+const au={ctx:null,muziekAan:true,effectenAan:true};
 const now=()=>au.ctx.currentTime+.01;
 function audioInit(){
   if(au.ctx||!AC)return;
   const c=au.ctx=new AC();
-  au.master=c.createGain();au.master.gain.value=au.aan?1:0;
+  au.master=c.createGain();au.master.gain.value=1;
   const kp=c.createDynamicsCompressor();au.master.connect(kp);kp.connect(c.destination);
-  au.sfx=c.createGain();au.sfx.gain.value=.8;au.sfx.connect(au.master);
+  au.sfx=c.createGain();au.sfx.gain.value=au.effectenAan?.8:0;au.sfx.connect(au.master);
   au.muz=c.createGain();au.muz.gain.value=au.muziekAan?.2:0;au.muz.connect(au.master);
-  au.amb=c.createGain();au.amb.gain.value=.22;au.amb.connect(au.master);
+  au.amb=c.createGain();au.amb.gain.value=au.effectenAan?.22:0;au.amb.connect(au.master);
   const len=c.sampleRate*2,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=Math.random()*2-1;au.noise=b;
   zee();muziekStart();geluidKnop();
@@ -555,7 +556,7 @@ const SND={
   krakenWeg(){ruis(now(),1.8,{f:1500,f2:140,vol:.55});},
   fanfare(){let x=now();for(const [f,d] of [[523,.15],[523,.15],[523,.15],[659,.45],[587,.15],[659,.15],[784,.9]]){toon(x,f,d+.12,{type:'square',vol:.07});toon(x,f/2,d+.12,{type:'triangle',vol:.1});x+=d;}},
 };
-function speel(n,...a){if(!au.ctx||!au.aan||au.ctx.state!=='running')return;try{SND[n](...a);}catch(e){console.warn(e);}}
+function speel(n,...a){if(!au.ctx||!au.effectenAan||au.ctx.state!=='running')return;try{SND[n](...a);}catch(e){console.warn(e);}}
 
 // zee: twee lagen ruis die langzaam aanzwellen als golven
 function zee(){
@@ -596,22 +597,29 @@ function muziekVolume(v,ms){if(!au.ctx)return;const g=au.muz.gain,t=au.ctx.curre
 function stilMuziek(stil){if(muzStil===stil)return;muzStil=stil;muziekVolume(stil?0:.2,1500);}
 
 // aan/uit-knop en ontgrendelen (browsers laten pas geluid toe na een klik of toets)
+function pasToe(){
+  if(au.ctx){const t=au.ctx.currentTime;for(const [g,v] of [[au.sfx,au.effectenAan?.8:0],[au.amb,au.effectenAan?.22:0]]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+.4);}muziekVolume(muzStil?0:.2,400);}
+  geluidKnop();
+}
+// de instelling van de eerste iPad (via de server) volgen, alleen als die verandert
+let serverGeluid=null;
+function volgGeluid(g){if(!g)return;const k=JSON.stringify(g);if(k===serverGeluid)return;serverGeluid=k;au.muziekAan=!!g.muziek;au.effectenAan=!!g.effecten;pasToe();}
 function geluidKnop(){
   const b=$('snd');if(!b)return;
   const vergrendeld=!au.ctx||au.ctx.state!=='running';
-  b.textContent=vergrendeld?'Klik voor geluid':au.aan?(au.muziekAan?'Geluid aan':'Alleen effecten'):'Geluid uit';
-  b.classList.toggle('uit',vergrendeld||!au.aan);b.classList.toggle('slot',vergrendeld);
+  const uit=!au.muziekAan&&!au.effectenAan;
+  b.textContent=vergrendeld?'Klik voor geluid':uit?'Geluid uit':au.muziekAan&&au.effectenAan?'Geluid aan':au.muziekAan?'Alleen muziek':'Alleen effecten';
+  b.classList.toggle('uit',vergrendeld||uit);b.classList.toggle('slot',vergrendeld);
 }
 function ontgrendel(){audioInit();if(au.ctx&&au.ctx.state!=='running'){au.net=true;au.ctx.resume().then(geluidKnop);}}
 addEventListener('pointerdown',ontgrendel);addEventListener('keydown',e=>{ontgrendel();
-  if(e.key==='m'||e.key==='M'){au.aan=!au.aan;localStorage.setItem('ek-geluid',au.aan?'aan':'uit');if(au.master)au.master.gain.value=au.aan?1:0;geluidKnop();}
-  if(e.key==='n'||e.key==='N'){au.muziekAan=!au.muziekAan;localStorage.setItem('ek-muziek',au.muziekAan?'aan':'uit');muziekVolume(muzStil?0:.2,400);geluidKnop();}
+  if(e.key==='m'||e.key==='M'){const aan=au.muziekAan||au.effectenAan;au.muziekAan=au.effectenAan=!aan;pasToe();}
+  if(e.key==='n'||e.key==='N'){au.muziekAan=!au.muziekAan;pasToe();}
 });
 $('snd').addEventListener('click',e=>{e.stopPropagation();ontgrendel();if(au.net){au.net=false;return;}if(au.ctx&&au.ctx.state==='running'){
   // klik schakelt: alles aan -> alleen effecten -> uit -> alles aan
-  if(au.aan&&au.muziekAan)au.muziekAan=false;else if(au.aan)au.aan=false;else{au.aan=true;au.muziekAan=true;}
-  localStorage.setItem('ek-geluid',au.aan?'aan':'uit');localStorage.setItem('ek-muziek',au.muziekAan?'aan':'uit');
-  au.master.gain.value=au.aan?1:0;muziekVolume(muzStil?0:.2,400);geluidKnop();}});
+  if(au.muziekAan&&au.effectenAan)au.muziekAan=false;else if(au.muziekAan||au.effectenAan)au.muziekAan=au.effectenAan=false;else au.muziekAan=au.effectenAan=true;
+  pasToe();}});
 audioInit();if(au.ctx)au.ctx.resume().catch(()=>{}).then(geluidKnop);geluidKnop();
 
 // ---------- spel: bestuurd door de server ----------
@@ -754,7 +762,7 @@ function renderEinde(s){
   $('eh').textContent=`${s.spelers[0].naam} kan op de iPad een nieuw spel starten.`;
 }
 function apply(s){
-  state=s;
+  state=s;volgGeluid(s.geluid);
   $('round').textContent=s.fase==='lobby'?'Wachten op kapiteins':s.fase==='kraken'?'Kraken-finale':s.fase==='einde'?'Einde':`Ronde ${s.ronde} van ${s.rondes}`;
   msg(s.tekst);
   syncShips(s.spelers);

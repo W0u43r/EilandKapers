@@ -10,7 +10,9 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 - Iedereen start in de **Thuishaven** met **300 goud** en **4 bemanningsleden** (maximaal 8).
 - Iedereen krijgt een **geheime missie** op de eigen iPad.
-- De eerste speler die meedoet, kiest het aantal rondes (8, 12 of 16) en start het spel.
+- De eerste speler die meedoet, is de **spelleider**. Die kiest het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
+- Duurt het toch te kort? De spelleider kan tijdens het spel op de iPad steeds 5 rondes bijzetten (tot maximaal 60).
+- De spelleider zet op de iPad ook de muziek en de geluidseffecten op de tv aan of uit.
 
 ## Het bord
 

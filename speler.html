@@ -82,6 +82,11 @@ input[type=text]{width:100%;font:600 22px Fredoka,system-ui,sans-serif;padding:1
 .rang i{width:20px;height:14px;border-radius:3px;background:var(--k)}
 .rang span{margin-left:auto}
 #l-rondes button{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.tg button{background:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:0 5px 0 rgba(0,0,0,.25)!important}
+.tg button.aan{background:#3ccf6e!important;color:#073b1b!important;box-shadow:0 5px 0 #23964b!important}
+.tg button::after{content:" uit";font-weight:500}
+.tg button.aan::after{content:" aan"}
+#l-rondes small{opacity:.8}
 #l-rondes button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
 .small{font-size:15px;opacity:.85;margin:0;text-align:center}
 .ronde{text-align:center;font-size:16px;opacity:.9;margin:-6px 0 0}
@@ -113,7 +118,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     </div>
     <div class="box" id="l-host" hidden>
       <h2>Hoe lang spelen jullie?</h2>
-      <div class="ch" id="l-rondes" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="ch" id="l-rondes" style="grid-template-columns:repeat(2,1fr)"></div>
       <p class="fout" id="f-lobby"></p>
       <button type="button" class="btn" id="b-start">Start het spel</button>
     </div>
@@ -151,6 +156,14 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     <p class="small" id="e-wacht"></p>
   </section>
 
+  <section class="box" id="leider" hidden>
+    <h2>Spelleider</h2>
+    <label>Geluid op de tv</label>
+    <div class="ch tg" style="grid-template-columns:1fr 1fr"><button type="button" id="g-muziek">Muziek</button><button type="button" id="g-effecten">Effecten</button></div>
+    <button type="button" class="btn zacht" id="b-verleng" style="margin-top:12px" hidden>Speel 5 rondes langer</button>
+    <p class="fout" id="f-leider" style="margin-top:8px"></p>
+  </section>
+
   <p class="small" id="conn"></p>
 </div>
 
@@ -166,7 +179,7 @@ const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','
 const PK='ek-pid'+location.hash; // een #-achtervoegsel geeft een aparte kapitein, handig om op één apparaat te testen
 let pid=localStorage.getItem(PK);
 if(!pid){pid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(PK,pid);}
-let S=null,skew=0,kleur=localStorage.getItem('ek-kleur')||null,wijzig=false,rondes=12,kn=null,lastSeq=0;
+let S=null,skew=0,kleur=localStorage.getItem('ek-kleur')||null,wijzig=false,rondes=null,kn=null,lastSeq=0;
 $('naam').value=localStorage.getItem('ek-naam')||'';
 
 const dieEl=$('die');dieEl.innerHTML=Array.from({length:9},()=>'<span></span>').join('');
@@ -193,9 +206,15 @@ $('b-join').addEventListener('click',async()=>{
   if(await stuur({type:'meedoen',naam,kleur},'f-join')){wijzig=false;}
 });
 $('b-wijzig').addEventListener('click',()=>{wijzig=true;render();});
-$('l-rondes').innerHTML=[[8,'Kort'],[12,'Normaal'],[16,'Lang']].map(([n,t])=>`<button type="button" data-r="${n}">${t}<br><small>${n} rondes</small></button>`).join('');
+const RONDES=[[12,'Kort'],[20,'Normaal'],[30,'Lang'],[40,'Heel lang']];
+// aanbevolen aantal rondes: met minder spelers gaat een ronde sneller, dus meer rondes
+const advies=n=>n<=2?30:n===3?20:12;
+function tekenRondes(){const a=advies(S?S.spelers.length:2);$('l-rondes').innerHTML=RONDES.map(([n,t])=>`<button type="button" data-r="${n}">${t}<br><small>${n} rondes${n===a?' · aanbevolen':''}</small></button>`).join('');}
 $('l-rondes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rondes=+b.dataset.r;render();});
-$('b-start').addEventListener('click',()=>stuur({type:'start',rondes},'f-lobby'));
+$('b-start').addEventListener('click',()=>stuur({type:'start',rondes:rondes||advies(S.spelers.length)},'f-lobby'));
+$('g-muziek').addEventListener('click',()=>stuur({type:'geluid',muziek:!S.geluid.muziek},'f-leider'));
+$('g-effecten').addEventListener('click',()=>stuur({type:'geluid',effecten:!S.geluid.effecten},'f-leider'));
+$('b-verleng').addEventListener('click',()=>stuur({type:'verleng'},'f-leider'));
 
 // ---- spelen ----
 $('b-gooi').addEventListener('click',()=>{$('b-gooi').disabled=true;stuur({type:'gooi'},'f-spel');});
@@ -219,6 +238,8 @@ function show(id){for(const v of ['v-join','v-lobby','v-spel','v-kraken','v-eind
 function render(){
   if(!S)return;
   const me=ik();
+  const leider=!!(me&&!wijzig&&S.ik&&S.ik.host&&S.geluid);$('leider').hidden=!leider;
+  if(leider){$('g-muziek').classList.toggle('aan',S.geluid.muziek);$('g-effecten').classList.toggle('aan',S.geluid.effecten);$('b-verleng').hidden=!['gooien','keuze'].includes(S.fase)||S.rondes>=60;}
   document.documentElement.style.setProperty('--c',me?KC[me.kleur]:'#ffd23f');
   if(!me||wijzig){
     show('v-join');
@@ -234,7 +255,8 @@ function render(){
   if(S.fase==='lobby'){
     show('v-lobby');$('l-naam').textContent=me.naam;lijst('l-spelers',false);
     const host=S.ik&&S.ik.host;$('l-host').hidden=!host;
-    $('l-rondes').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',+b.dataset.r===rondes));
+    tekenRondes();const gekozen=rondes||advies(S.spelers.length);
+    $('l-rondes').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',+b.dataset.r===gekozen));
     $('b-start').disabled=S.spelers.length<2;
     $('l-wacht').textContent=host?(S.spelers.length<2?'Wacht op nog een kapitein.':''):`Wacht tot ${S.spelers[0].naam} het spel start.`;
     return;
@@ -303,7 +325,7 @@ function connect(){
   es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
   es.onmessage=ev=>{
     const d=JSON.parse(ev.data);S=d.staat;skew=S.nu-Date.now()/1000;
-    for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid){spin(e.n);tik();}if(e.type==='beurt'&&e.pid===pid){jouwBeurt();if(navigator.vibrate)navigator.vibrate(200);}}
+    for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid){spin(e.n);tik();}if(e.type==='beurt'&&e.pid===pid){jouwBeurt();if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(200);}}
     render();
   };
 }

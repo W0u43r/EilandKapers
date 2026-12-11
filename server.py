@@ -29,6 +29,8 @@ EILANDEN = {  # naam: (prijs, basistol)
     'Vulkaaneiland': (100, 40),
     'IJseiland': (120, 50),
 }
+RONDES_KEUZE = (8, 12, 16, 20, 25, 30, 40)
+RONDES_MAX = 60
 SPECIAAL = {0: 'haven', 6: 'schat', 12: 'storm', 18: 'markt'}
 KAARTEN = [  # id, naam, uitleg, gewicht
     ('munten', 'Gouden munten', '+40 goud', 3),
@@ -90,6 +92,7 @@ class Spel:
         self.spelers = []
         self.nieuw = []
         self.seq = 0
+        self.geluid = {'muziek': True, 'effecten': True}  # blijft bewaard tussen spellen
         self.nieuw_spel([])
 
     # ---------- basis ----------
@@ -226,6 +229,24 @@ class Spel:
             if self.fase != 'kraken' or self.spelers[0] is not p:
                 raise Fout('Alleen de eerste speler kan dit.')
             return self.kraken_uitslag()
+        if soort == 'geluid':
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler regelt het geluid.')
+            for k in ('muziek', 'effecten'):
+                if k in d:
+                    self.geluid[k] = bool(d[k])
+            return
+        if soort == 'verleng':
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kan het spel verlengen.')
+            if self.fase not in ('gooien', 'keuze'):
+                raise Fout('Verlengen kan alleen tijdens het spel.')
+            if self.rondes >= RONDES_MAX:
+                raise Fout(f'Langer dan {RONDES_MAX} rondes kan niet.')
+            self.rondes = min(RONDES_MAX, self.rondes + 5)
+            self.melding(f'Het spel duurt nu {self.rondes} rondes.')
+            self.ev('tekst', duur=0, tekst=self.tekst)
+            return
         # beurt-acties
         if self.aan_de_beurt() is not p:
             raise Fout('Je bent niet aan de beurt.')
@@ -267,8 +288,8 @@ class Spel:
             raise Fout('De eerste speler start het spel.')
         if len(self.spelers) < 2:
             raise Fout('Je hebt minstens 2 kapiteins nodig.')
-        r = int(d.get('rondes', 12))
-        self.rondes = r if r in (8, 12, 16) else 12
+        r = int(d.get('rondes', 20))
+        self.rondes = r if r in RONDES_KEUZE else 20
         missies = random.sample(MISSIES, len(self.spelers))
         for q, m in zip(self.spelers, missies):
             self.reset_speler(q)
@@ -594,7 +615,7 @@ class Spel:
         s = {
             'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
             'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
-            'bezigTot': self.bezig_tot, 'nu': time.time(), 'url': URL,
+            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'nu': time.time(), 'url': URL,
             'koploper': self.koploper() if self.fase != 'lobby' else None,
             'vakjes': self.vakjes,
             'spelers': [{

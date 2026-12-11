@@ -14,7 +14,7 @@ Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginsche
 
 ### Geluid
 
-Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
+Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
 
 ### Met de hand
 
@@ -29,7 +29,7 @@ Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
    Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads de Mac niet bereiken.
 2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
 3. Elke speler scant met de iPad de QR-code op de tv, of typt het adres dat eronder staat. De iPads moeten op hetzelfde wifi-netwerk zitten.
-4. Iedereen kiest een naam en een kleur. De eerste speler kiest hoe lang jullie spelen en start het spel.
+4. Iedereen kiest een naam en een kleur. De eerste speler is de spelleider: die kiest hoe lang jullie spelen, start het spel en regelt het geluid op de tv.
 
 De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
 
@@ -49,7 +49,7 @@ Testen met meerdere spelers op één computer kan door achter het spelersadres e
 
 ## Spelidee in het kort
 
-- 8, 12 of 16 rondes; 12 rondes duren ongeveer 40 tot 50 minuten. Wie de meeste sterren heeft, wint.
+- 12, 20, 30 of 40 rondes, en de spelleider kan tijdens het spel verlengen. Wie de meeste sterren heeft, wint.
 - Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Eerst plunderen, pas bij een tweede overwinning het eiland veroveren.
 - Finale: de kraken valt aan en iedereen verdedigt samen.
