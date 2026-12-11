@@ -625,6 +625,26 @@ function nearIsland(i){const t=tiles[i];let best=ISL[0],bd=1e9;for(const s of IS
 
 // vakjes: eigenaar, haven/fort, schild
 for(const t of tiles){t.niveau=0;t.bg=null;t.sh=null;}
+// Elk eiland een eigen kleur: een gekleurde rand onder elk vlot en een prijsbordje op vrije vakjes.
+const EIL={Palmeiland:{col:0x3fb34f,css:'#3fb34f',prijs:60},Spookeiland:{col:0x8e5bd6,css:'#8e5bd6',prijs:80},
+           Vulkaaneiland:{col:0xff6a2b,css:'#ff6a2b',prijs:100},IJseiland:{col:0x4fc3ee,css:'#2fa8d8',prijs:120}};
+const eilVan=i=>i>=1&&i<=5?'Palmeiland':i>=7&&i<=11?'Spookeiland':i>=13&&i<=17?'Vulkaaneiland':i>=19&&i<=23?'IJseiland':null;
+const bordTex={};
+for(const [n,e] of Object.entries(EIL))bordTex[n]=canvasTex(256,144,(x,w,h)=>{
+  const r=40;x.beginPath();x.moveTo(r+6,6);x.arcTo(w-6,6,w-6,h-6,r);x.arcTo(w-6,h-6,6,h-6,r);x.arcTo(6,h-6,6,6,r);x.arcTo(6,6,w-6,6,r);x.closePath();
+  x.fillStyle='#fffaf0';x.fill();x.lineWidth=12;x.strokeStyle=e.css;x.stroke();
+  x.fillStyle='#ffc83a';x.strokeStyle='#b07a00';x.lineWidth=5;x.beginPath();x.arc(68,h/2,30,0,Math.PI*2);x.fill();x.stroke();
+  x.beginPath();x.arc(68,h/2,14,0,Math.PI*2);x.stroke();
+  x.fillStyle='#3d2a10';x.font='bold 82px "Arial Rounded MT Bold", Fredoka, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(String(e.prijs),168,h/2+4);
+});
+tiles.forEach((t,i)=>{
+  const n=eilVan(i);if(!n)return;t.eiland=n;
+  mk(RoundedBoxGeometryOr(1.26,.06,1.26),M(EIL[n].col,{roughness:.5}),0,.1,0,t.g);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bordTex[n],transparent:true,fog:false}));
+  sp.scale.set(.56,.315,1);sp.position.set(0,.42,0);sp.renderOrder=3;t.g.add(sp);t.bord=sp;
+});
+lbls.forEach(l=>{const e=EIL[l.e.textContent];if(e){l.e.style.boxShadow=`0 0 0 3px ${e.css}`;}});
 function dropFlag(i){const t=tiles[i];if(!t.fg)return;for(let k=flags.length-1;k>=0;k--)if(flags[k].m.parent===t.fg)flags.splice(k,1);t.g.remove(t.fg);t.fg=null;}
 const pierM=new THREE.MeshStandardMaterial({map:WOODL,roughness:.8}),barM=new THREE.MeshStandardMaterial({map:WOOD,roughness:.8});
 function build(i,niveau,anim){
@@ -647,6 +667,7 @@ function setTile(i,owner,niveau,anim){
     if(anim){const fr=t.topM.color.clone();tween(500,p=>t.topM.color.copy(fr).lerp(to,p));}else t.topM.color.copy(to);
     if(owner)addFlag(i,anim);else dropFlag(i);
   }
+  if(t.bord)t.bord.visible=!owner;
   if(t.niveau!==niveau)build(i,niveau,anim);
 }
 
