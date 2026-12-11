@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+ <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0f5"/><stop offset=".62" stop-color="#22a9cf"/><stop offset="1" stop-color="#0a5f82"/></linearGradient>
+ <radialGradient id="gloed" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+ <clipPath id="zeil"><path d="M318,262 Q515,222 712,262 Q760,410 712,548 Q515,512 318,548 Q366,410 318,262 Z"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#lucht)"/>
+<circle cx="790" cy="230" r="210" fill="url(#gloed)"/>
+<circle cx="790" cy="230" r="105" fill="#ffd23f"/>
+<path d="M0,690 Q80,650 160,690 T320,690 T480,690 T640,690 T800,690 T960,690 T1120,690 L1024,1024 L0,1024 Z" fill="#0d77a0"/>
+<rect x="500" y="200" width="26" height="440" rx="10" fill="#4a2a14"/>
+<path d="M526,196 Q580,184 640,212 Q582,232 526,244 Z" fill="#ff4b4b"/>
+<g clip-path="url(#zeil)">
+ <rect x="300" y="200" width="440" height="380" fill="#f6eedb"/>
+ <rect x="350" y="200" width="62" height="380" fill="#ff4b4b"/>
+ <rect x="480" y="200" width="62" height="380" fill="#ff4b4b"/>
+ <rect x="610" y="200" width="62" height="380" fill="#ff4b4b"/>
+</g>
+<path d="M318,262 Q515,222 712,262 Q760,410 712,548 Q515,512 318,548 Q366,410 318,262 Z" fill="none" stroke="#6b3206" stroke-width="12" stroke-linejoin="round"/>
+<path d="M210,600 L814,600 Q792,770 640,792 L384,792 Q236,770 210,600 Z" fill="#9a5a2a" stroke="#5a2f12" stroke-width="14" stroke-linejoin="round"/>
+<path d="M226,640 L798,640" stroke="#ffd23f" stroke-width="16" stroke-linecap="round"/>
+<circle cx="360" cy="700" r="20" fill="#2b1a0c"/><circle cx="512" cy="706" r="20" fill="#2b1a0c"/><circle cx="664" cy="700" r="20" fill="#2b1a0c"/>
+<path d="M-20,800 Q64,750 148,800 T316,800 T484,800 T652,800 T820,800 T988,800 T1156,800 L1024,1024 L0,1024 Z" fill="#08506e"/>
+<path d="M-20,800 Q64,750 148,800 T316,800 T484,800 T652,800 T820,800 T988,800 T1156,800" fill="none" stroke="#bff1ff" stroke-width="12" stroke-linecap="round" opacity=".8"/></svg>

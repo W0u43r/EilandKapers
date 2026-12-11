@@ -1,0 +1,59 @@
+#!/bin/bash
+# Eilandkapers: start de spelserver en open het bord op volledig scherm in Chrome.
+# Sluit het bord met Cmd+Q; dan stopt ook de server (als deze app hem gestart heeft).
+
+APP="$(cd "$(dirname "$0")/../.." && pwd)"
+MAP="$(dirname "$APP")"
+[ -f "$MAP/server.py" ] || MAP="$HOME/Documents/Wouter/Claude/eilandkapers"
+POORT="${EK_POORT:-8739}"
+URL="http://localhost:$POORT/tv"
+LOG="$HOME/Library/Logs/Eilandkapers.log"
+
+melding() {
+  osascript -e "display dialog \"$1\" with title \"Eilandkapers\" buttons {\"OK\"} default button 1 with icon caution" >/dev/null 2>&1
+}
+
+PY=""
+for p in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+         /Library/Frameworks/Python.framework/Versions/3.10/bin/python3 \
+         /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+  if [ -x "$p" ]; then PY="$p"; break; fi
+done
+
+if [ ! -f "$MAP/server.py" ]; then
+  melding "Ik kan server.py niet vinden. Laat Eilandkapers.app in de map eilandkapers staan en sleep hem vanaf daar naar het Dock."
+  exit 1
+fi
+
+GESTART=""
+stop() { if [ -n "$GESTART" ]; then kill "$GESTART" 2>/dev/null; fi; }
+trap stop EXIT INT TERM
+
+# Draait de server al (bijvoorbeeld in Terminal)? Dan gebruiken we die.
+if ! curl -s -o /dev/null -m 1 "$URL"; then
+  if [ -z "$PY" ]; then melding "Python 3 ontbreekt op deze Mac."; exit 1; fi
+  echo "--- $(date) Eilandkapers start ---" >>"$LOG"
+  (cd "$MAP" && POORT="$POORT" exec "$PY" -u server.py >>"$LOG" 2>&1) &
+  GESTART=$!
+  for i in $(seq 1 50); do
+    curl -s -o /dev/null -m 1 "$URL" && break
+    sleep 0.2
+  done
+  if ! curl -s -o /dev/null -m 1 "$URL"; then
+    melding "De server wilde niet starten. Kijk in ~/Library/Logs/Eilandkapers.log wat er misging."
+    exit 1
+  fi
+fi
+
+if [ -n "$EK_TEST" ]; then sleep "$EK_TEST"; exit 0; fi
+
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [ -x "$CHROME" ]; then
+  # Een eigen Chrome-profiel, zodat dit venster los staat van je gewone Chrome.
+  "$CHROME" --user-data-dir="$HOME/Library/Application Support/Eilandkapers/Chrome" \
+    --app="$URL" --kiosk --no-first-run --no-default-browser-check \
+    --disable-features=Translate --disable-session-crashed-bubble >>"$LOG" 2>&1
+else
+  open -a Safari "$URL"
+  melding "Chrome staat niet op deze Mac, dus het bord staat in Safari. Volledig scherm: Ctrl+Cmd+F. Klik OK om het spel te stoppen."
+fi
