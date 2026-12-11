@@ -369,11 +369,15 @@ const tik=()=>{for(let i=0;i<8;i++)piep(500+Math.random()*700,.04,.12,'triangle'
 document.addEventListener('click',e=>{if(e.target.closest('button'))piep(420,.06,.08,'triangle');});
 
 function connect(){
+  // Nieuwe versie op de server? Dan laadt de pagina zichzelf opnieuw (ook als de iPad hem uit het geheugen terughaalt).
+  const PAGINA_VERSIE='__VERSIE__';
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));
   es.onopen=()=>{$('conn').textContent='';};
   es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
   es.onmessage=ev=>{
     const d=JSON.parse(ev.data);S=d.staat;skew=S.nu-Date.now()/1000;
+    if(S.versie&&S.versie.speler!==PAGINA_VERSIE&&!PAGINA_VERSIE.startsWith('__')){es.close();location.reload();return;}
     for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid){spin(e.n);tik();}if(e.type==='beurt'&&e.pid===pid){jouwBeurt();if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(200);}}
     render();
   };

@@ -94,6 +94,15 @@ class Fout(Exception):
     pass
 
 
+def versie(naam):
+    # Versie van een pagina = tijd van de laatste wijziging. Een pagina die een
+    # andere versie ziet dan die van zichzelf, laadt zichzelf opnieuw.
+    try:
+        return str(int(os.stat(os.path.join(MAP, naam)).st_mtime))
+    except OSError:
+        return '0'
+
+
 class Spel:
     def __init__(self):
         self.lock = threading.RLock()
@@ -744,7 +753,7 @@ class Spel:
         s = {
             'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
             'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
-            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS[self.niveau], 'niveau': self.niveau, 'niveauNaam': NIVEAUS[self.niveau], 'nu': time.time(), 'url': URL,
+            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS[self.niveau], 'niveau': self.niveau, 'versie': {'speler': versie('speler.html'), 'tv': versie('tv.html')}, 'niveauNaam': NIVEAUS[self.niveau], 'nu': time.time(), 'url': URL,
             'koploper': self.koploper() if self.fase != 'lobby' else None,
             'vakjes': self.vakjes,
             'spelers': [{
@@ -799,13 +808,23 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        if u.path in ('/', '/tv'):
-            self.path = '/tv.html'
-        elif u.path == '/speler':
-            self.path = '/speler.html'
-        elif u.path == '/stroom':
+        if u.path in ('/', '/tv', '/tv.html'):
+            return self.pagina('tv.html')
+        if u.path in ('/speler', '/speler.html'):
+            return self.pagina('speler.html')
+        if u.path == '/stroom':
             return self.stroom(parse_qs(u.query))
         return super().do_GET()
+
+    def pagina(self, naam):
+        with open(os.path.join(MAP, naam), 'rb') as f:
+            data = f.read().replace(b'__VERSIE__', versie(naam).encode())
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(data)
 
     def stroom(self, q):
         pid = (q.get('pid') or [None])[0]

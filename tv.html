@@ -894,11 +894,14 @@ async function pump(){
   pumping=false;
 }
 function connect(){
+  // Nieuwe versie op de server? Dan laadt het bord zichzelf opnieuw.
+  const TV_VERSIE='__VERSIE__';
   let es;try{es=new EventSource('/stroom');}catch(err){$('conn').classList.add('on');return;}
   let fails=0;
   es.onopen=()=>{fails=0;$('conn').classList.remove('on');};
   es.onerror=()=>{if(++fails>1)$('conn').classList.add('on');};
   es.onmessage=ev=>{const d=JSON.parse(ev.data);
+    if(d.staat&&d.staat.versie&&d.staat.versie.tv!==TV_VERSIE&&!TV_VERSIE.startsWith('__')){es.close();location.reload();return;}
     if(d.staat)renderRegels(d.staat);
     if(d.begin){epoch++;Q.length=0;state=state||d.staat;timeGoal=timeFor(d.staat);setTime(timeGoal,10);apply(d.staat);return;}
     Q.push(d);pump();};
