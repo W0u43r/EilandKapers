@@ -100,6 +100,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .kaart small{display:block;margin-top:.9rem;font-size:1rem;color:#8a6a3a}
 .kaart b{display:block;font-size:1.9rem;padding:.2rem 1rem 0;color:#3d2a10}
 .kaart span{display:block;font-size:1.25rem;padding:.3rem 1rem 1.2rem;color:#5a4320}
+.telling{border-collapse:collapse;margin:1rem auto 0;font-size:1.35rem;min-width:min(46rem,86vw)}
+.telling th,.telling td{padding:.35rem .9rem;text-align:center;border-bottom:2px solid #e3eef2}
+.telling th:first-child,.telling td:first-child{text-align:left;color:#36505a;font-weight:600}
+.telling thead th{font-size:1.4rem;color:var(--c);border-bottom:4px solid var(--c)}
+.telling tr.r{transition:opacity .4s,background .6s}.telling tr.r.wacht{opacity:0}.telling tr.r.nu{background:#fff3c4}
+.telling td.nul{color:#b8c7cc}
+.telling svg{width:1.05em;height:1.05em;vertical-align:-.15em;fill:#f0b400}
+.telling tr.goud td{font-size:1.1rem;color:#7a8a90;border-bottom:0}
+.uitleg{font-size:1.45rem;text-align:center;margin:.9rem 0 0;color:#2a3a40;font-weight:600}
+.telling tr.tot td{font-size:1.7rem;font-weight:700;border-bottom:0;color:#2a3a40}
+.telling tr.tot td.win{color:#c47a00}
+.telling .plus{display:inline-block;animation:plop .5s}
+@keyframes plop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+.uit[hidden]{display:none}
 .uit{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.5rem;min-width:min(34rem,80vw)}
 .uit li{display:flex;align-items:center;gap:.8rem;border-radius:1rem;padding:.55rem 1rem;background:#eef7fa;font-size:1.3rem}
 .uit li:first-child{background:#fff3c4;font-size:1.6rem}
@@ -139,8 +153,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   </div></div>
   <div class="ov" id="regels"><div class="panel rg"><div class="rg-kop"><span id="rg-nr"></span><h1 class="logo" id="rg-titel"></h1></div><div class="rg-tekst" id="rg-tekst"></div><p class="hint2" style="text-align:center">De spelleider bladert op de iPad.</p></div></div>
   <div class="ov" id="einde"><div class="panel">
-    <h1 class="logo">Eindstand</h1>
-    <ol class="uit" id="uit"></ol>
+    <h1 class="logo" id="e-kop">Eindstand</h1>
+    <table class="telling" id="telling"></table>
+    <p class="uitleg" id="e-uitleg"></p>
+    <ol class="uit" id="uit" hidden></ol>
     <p class="hint2" id="eh" style="text-align:center"></p>
   </div></div>
   <div class="conn" id="conn">Geen verbinding met de server.<br>Start op de Mac: <code>python3 server.py</code> en open <code>http://localhost:8739/tv</code>.</div>
@@ -800,9 +816,40 @@ function renderKraken(s){
   $('kst').textContent=s.kraken.sterkte;
   $('kl').innerHTML=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)} ${s.kraken.klaar.includes(p.pid)?'✓':'…'}</li>`).join('');
 }
+// Eindtelling: per onderdeel hoeveel sterren iedereen kreeg, rij voor rij opgebouwd.
+function tellingHTML(s,zichtbaar){
+  const uit=s.uitslag,rijen=s.rijen||[],sp=uit.map(u=>P(s,u.pid));
+  const kop=`<thead><tr><th></th>${sp.map(p=>`<th style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</th>`).join('')}</tr></thead>`;
+  const body=rijen.map((r,k)=>`<tr class="r${k<zichtbaar?'':' wacht'}" data-k="${k}"><td>${esc(r.naam)}</td>${uit.map(u=>{const n=(u.detail||{})[r.id]||0;return `<td class="${n?'':'nul'}">${n?'+'+n:'–'}</td>`;}).join('')}</tr>`).join('');
+  const tot=uit.map(u=>rijen.slice(0,zichtbaar).reduce((a,r)=>a+((u.detail||{})[r.id]||0),0));
+  const max=Math.max(...tot);
+  const klaar=zichtbaar>=rijen.length;
+  return kop+`<tbody>${body}<tr class="tot"><td>${STAR} Totaal</td>${tot.map(t=>`<td class="${klaar&&t===max?'win':''}">${t}</td>`).join('')}</tr>${klaar?`<tr class="goud"><td>Goud (telt bij gelijkspel)</td>${uit.map(u=>`<td>${u.goud}</td>`).join('')}</tr>`:''}</tbody>`;
+}
+async function eindtelling(e,s){
+  const rijen=s.rijen||[];if(!s.uitslag||!rijen.length)return;
+  $('e-kop').textContent='Sterren tellen';$('uit').hidden=true;$('eh').textContent='';$('e-uitleg').textContent='';
+  $('telling').innerHTML=tellingHTML(s,0);$('einde').classList.add('on');
+  await wait(1200);
+  for(let k=0;k<rijen.length;k++){
+    $('telling').innerHTML=tellingHTML(s,k+1);
+    const tr=$('telling').querySelector(`tr[data-k="${k}"]`);tr.classList.add('nu');
+    tr.querySelectorAll('td:not(:first-child):not(.nul)').forEach(td=>td.innerHTML=`<span class="plus">${td.textContent}</span>`);
+    const iets=s.uitslag.some(u=>(u.detail||{})[rijen[k].id]);speel(iets?'munt':'stap',iets?4:undefined);
+    await wait(iets?1600:700);tr.classList.remove('nu');
+  }
+  $('e-uitleg').textContent=winUitleg(s);await wait(900);
+}
+function winUitleg(s){
+  const u=s.uitslag;if(!u||!u.length)return '';const w=P(s,u[0].pid);
+  if(u.length>1&&u[1].sterren===u[0].sterren)return `Gelijk met ${u[0].sterren} sterren! ${w.naam} wint, want die heeft het meeste goud (${u[0].goud}).`;
+  return `${w.naam} wint met ${u[0].sterren} sterren!`;
+}
 function renderEinde(s){
   $('einde').classList.toggle('on',s.fase==='einde'&&!!s.uitslag);
   if(s.fase!=='einde'||!s.uitslag)return;
+  const metTelling=!!(s.uitslag[0]&&s.uitslag[0].detail);
+  $('e-kop').textContent='Eindstand';$('uit').hidden=metTelling;$('telling').innerHTML=metTelling?tellingHTML(s,(s.rijen||[]).length):'';$('e-uitleg').textContent=metTelling?winUitleg(s):'';
   $('uit').innerHTML=s.uitslag.map((u,k)=>{const p=P(s,u.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="fl"></span><b>${esc(p.naam)}</b><span class="sc"><span>${STAR}${u.sterren}</span><span>${COIN}${u.goud}</span></span></li>`;}).join('');
   $('eh').textContent=`${s.spelers[0].naam} kan op de iPad een nieuw spel starten.`;
 }
@@ -859,7 +906,10 @@ async function handle(e,s){
   case 'goud':{const pos=shipPos(e.pid);speel('munt',6);float('+'+e.bedrag,pos);burst(pos,10);msg(`${P(s,e.pid).naam} komt langs de Thuishaven: +${e.bedrag} goud.`);await wait(800);break;}
   case 'koop':{const p=P(s,e.pid),pos=tilePos(e.vakje);speel('koop');speel('munt',3);setTile(e.vakje,p.kleur,0,true);float('+1 ster',pos);burst(pos,6);msg(`${p.naam} koopt water bij ${nearIsland(e.vakje).n}.`);await wait(1000);break;}
   case 'bouw':{const pos=tilePos(e.vakje);speel('bouw');focus(pos,12);build(e.vakje,e.niveau,true);banner(e.niveau===1?'Haven gebouwd!':'Fort gebouwd!',KCSS[P(s,e.pid).kleur],true);float(e.niveau===1?'+1 ster':'+1 ster',pos);await wait(1200);break;}
-  case 'tol':{const a=P(s,e.van),b=P(s,e.naar),pos=tilePos(e.vakje);speel('tol');float('-'+e.bedrag,pos,true);burst(pos,8);msg(`${a.naam} betaalt ${e.bedrag} tol aan ${b.naam}.`);await wait(1200);break;}
+  case 'tol':{const a=P(s,e.van),b=P(s,e.naar),pos=tilePos(e.vakje);speel('tol');float('-'+e.bedrag,pos,true);burst(pos,8);
+    if(e.tekort){banner(`${a.naam} heeft te weinig goud`,'#6b3206',true);msg(`${a.naam} moest ${e.tol} tol betalen, maar had maar ${e.bedrag} goud. Dat krijgt ${b.naam}.`);await wait(2600);}
+    else{msg(`${a.naam} betaalt ${e.bedrag} tol aan ${b.naam}.`);await wait(1200);}break;}
+  case 'info':{const p=P(s,e.pid);if(p)focus(shipPos(e.pid),14);msg(e.tekst);if(/te weinig goud/.test(e.tekst))banner('Te weinig goud','#6b3206',true);await wait(Math.max(1200,(e.duur||2600)-200));break;}
   case 'tactiek':{const A=P(s,e.aanvaller),D=P(s,e.verdediger),pos=tilePos(e.vakje);focus(pos,13);banner('Zeeslag!');speel('kanon');
     msg(`${A.naam} valt ${D.naam} aan! Kies allebei in het geheim je tactiek op je iPad.`);await wait(1100);break;}
   case 'mijn':{const p=P(s,e.pid),pos=tilePos(e.vakje),sp=shipPos(e.pid);focus(pos,12);
@@ -879,10 +929,10 @@ async function handle(e,s){
   case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.');await krakenUp();break;}
   case 'krakenuitslag':{
     $('kp').classList.remove('on');
-    if(e.gewonnen){speel('fanfare');banner('Kraken verslagen!','#1d6a3a');burst(V(.4,1.5,-.9),24);shake=1;msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken vlucht!`);}
+    if(e.gewonnen){speel('fanfare');banner('Kraken verslagen!','#1d6a3a');burst(V(.4,1.5,-.9),24);shake=1;msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken vlucht! Wie meedeed +1 ster, wie het meest stuurde nog +2.`);}
     else{speel('verloren');banner('De kraken wint!');shake=1.4;for(const p of s.spelers)float('-50',shipPos(p.pid),true);msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken steelt goud!`);}
-    await wait(1600);speel('krakenWeg');await krakenDown();stilMuziek(false);break;}
-  case 'einde':{const p=P(s,e.winnaar);stilMuziek(false);speel('fanfare');setTimeout(()=>speel('munt',12),900);home();banner(`${p.naam} wint!`,KCSS[p.kleur]);for(let k=0;k<3;k++)setTimeout(()=>burst(V(RAFT.x,.8,RAFT.z),20),k*350);await wait(1600);break;}
+    await wait(2600);speel('krakenWeg');await krakenDown();stilMuziek(false);break;}
+  case 'einde':{const p=P(s,e.winnaar);stilMuziek(false);await eindtelling(e,s);speel('fanfare');setTimeout(()=>speel('munt',12),900);home();banner(`${p.naam} wint!`,KCSS[p.kleur]);for(let k=0;k<3;k++)setTimeout(()=>burst(V(RAFT.x,.8,RAFT.z),20),k*350);await wait(1600);break;}
   case 'tekst':break;
   }
 }

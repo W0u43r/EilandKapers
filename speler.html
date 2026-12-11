@@ -102,6 +102,7 @@ button.bev.zeker,#eind-knoppen button.bev.zeker{background:#ff4b4b;color:#fff;bo
 .rang li:first-child{background:#8a7424}
 .rang i{width:20px;height:14px;border-radius:3px;background:var(--k)}
 .rang span{margin-left:auto}
+.rang .rn{display:grid;gap:2px}.rang .rn small{font-size:14px;opacity:.85;line-height:1.3}
 #l-niveau button{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr);text-align:left;padding:10px 16px}
 #l-niveau button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
 #l-niveau small{display:block;font-size:14px;font-weight:500;opacity:.85}
@@ -348,7 +349,9 @@ function render(){
     show('v-einde');
     const w=S.uitslag&&S.spelers.find(p=>p.pid===S.uitslag[0].pid);
     $('e-titel').textContent=w?(w.pid===pid?'Jij hebt gewonnen!':`${w.naam} wint!`):'Einde';
-    $('e-rang').innerHTML=(S.uitslag||[]).map(u=>{const p=S.spelers.find(q=>q.pid===u.pid)||{naam:'?',kleur:'rood'};return `<li style="--k:${KC[p.kleur]}"><i></i><b>${esc(p.naam)}</b><span>★ ${u.sterren} · ${u.goud} goud</span></li>`;}).join('');
+    const u0=S.uitslag&&S.uitslag[0],gelijk=S.uitslag&&S.uitslag.length>1&&S.uitslag[1].sterren===u0.sterren;
+    $('e-titel').textContent+=gelijk?' (gelijk aan sterren, meeste goud wint)':'';
+    $('e-rang').innerHTML=(S.uitslag||[]).map(u=>{const p=S.spelers.find(q=>q.pid===u.pid)||{naam:'?',kleur:'rood'};const d=u.detail||{},uitleg=(S.rijen||[]).filter(r=>d[r.id]).map(r=>`${r.naam.replace(/ \(.*\)$/,'')}: ${d[r.id]}`).join(' · ');return `<li style="--k:${KC[p.kleur]}"><i></i><div class="rn"><b>${esc(p.naam)}${p.pid===pid?' (jij)':''}</b>${uitleg?`<small>${esc(uitleg)}</small>`:''}</div><span>★ ${u.sterren} · ${u.goud} goud</span></li>`;}).join('');
     const host=S.ik&&S.ik.host;$('b-opnieuw').hidden=!host;$('e-wacht').textContent=host?'':`${S.spelers[0].naam} kan een nieuw spel starten.`;
     return;
   }

@@ -104,3 +104,5 @@ Na de laatste ronde komt de kraken. Iedereen kiest in het geheim hoeveel bemanni
 - Wint de kraken: hij steelt van iedereen 50 goud.
 
 Daarna (bij Scheepsmaatje meteen na de laatste ronde) krijgt wie het meeste goud heeft nog +2 sterren. **De meeste sterren wint.** Bij gelijkspel wint wie het meeste goud heeft.
+
+Aan het eind telt de tv de sterren rustig op, onderdeel voor onderdeel: vakjes, havens en forts, Eilandheer, missie, schatkaarten, premies, kraken en meeste goud. Zo zie je precies waar iedereen zijn sterren mee verdiend heeft.

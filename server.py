@@ -63,7 +63,7 @@ MISSIES = [
 DUUR = {  # milliseconden die de tv nodig heeft voor een animatie
     'beurt': 1000, 'worp': 1600, 'stap': 380, 'goud': 1000, 'koop': 1100, 'bouw': 1200,
     'tol': 1300, 'tactiek': 1200, 'mijn': 2200, 'slag': 7200, 'kaart': 1900, 'storm': 1800, 'markt': 1000, 'missie': 1800,
-    'kraken': 3400, 'krakenuitslag': 4500, 'einde': 1500, 'tekst': 900,
+    'kraken': 3400, 'krakenuitslag': 5500, 'einde': 1500, 'tekst': 900,
 }
 
 
@@ -137,7 +137,7 @@ class Spel:
 
     def reset_speler(self, p):
         p.update(goud=300, bemanning=4, pos=0, kaarten=[], missie=None, missie_klaar=False,
-                 bonus=0, slagen=0, langs=0, herworp=False, laatste_aanval=None)
+                 bonus=0, bron={}, slagen=0, langs=0, herworp=False, laatste_aanval=None)
 
     def speler(self, pid):
         for p in self.spelers:
@@ -158,6 +158,39 @@ class Spel:
 
     def melding(self, tekst):
         self.tekst = tekst
+
+    def info(self, p, tekst, duur=2600):
+        # Een melding die de tv even rustig laat zien voordat de volgende beurt begint.
+        self.melding(tekst)
+        self.ev('info', duur=duur, pid=p['pid'], tekst=tekst)
+
+    def geef_bonus(self, p, n, bron):
+        # losse sterren, met de reden erbij voor de eindtelling
+        p['bonus'] += n
+        p['bron'][bron] = p['bron'].get(bron, 0) + n
+
+    def rijen(self):
+        # onderdelen van de eindtelling die bij dit niveau horen: (sleutel, uitleg)
+        r = [('vakjes', 'Vakjes (1 ster per vakje)')]
+        if self.niveau >= 2:
+            r += [('gebouwen', 'Havens en forts'), ('eilandheer', 'Eilandheer (+2 per eiland)'),
+                  ('missie', 'Geheime missie (+3)')]
+        r.append(('schatkaart', 'Schatkaarten'))
+        if self.niveau >= 3:
+            r.append(('premie', 'Koploper verslagen'))
+        if self.niveau >= 2:
+            r.append(('kraken', 'Kraken-finale'))
+        r.append(('rijkst', 'Meeste goud (+2)'))
+        return r
+
+    def detail(self, p):
+        eigen = [v for v in self.vakjes if v['eigenaar'] == p['pid']]
+        d = {'vakjes': len(eigen), 'gebouwen': sum(v['niveau'] for v in eigen),
+             'eilandheer': 2 * sum(1 for e in EILANDEN if self.eilandheer(e) == p['pid']),
+             'missie': 3 if p['missie_klaar'] else 0}
+        for k in ('schatkaart', 'premie', 'kraken', 'rijkst'):
+            d[k] = p['bron'].get(k, 0)
+        return d
 
     # ---------- telling ----------
     def eilandheer(self, eiland):
@@ -442,7 +475,7 @@ class Spel:
             if p['goud'] >= prijs:
                 return self.vraag(p, 'kopen', f'Vrij water bij {eiland}.',
                                   [('koop', f'Kopen ({prijs} goud)'), ('niets', 'Doorvaren')])
-            self.melding(f'{naam} heeft te weinig goud om hier te kopen.')
+            self.info(p, f'{naam} heeft te weinig goud om hier te kopen ({prijs} nodig, {p["goud"]} in kas). Doorvaren!')
             return self.einde_beurt()
         if v['eigenaar'] == p['pid']:
             if v['niveau'] < 2 and self.niveau >= 2:
@@ -451,7 +484,10 @@ class Spel:
                 if p['goud'] >= kosten:
                     return self.vraag(p, 'bouwen', f'Je eigen water bij {eiland}.',
                                       [('bouw', f'Bouw {wat} ({kosten})'), ('niets', 'Niets doen')])
-            self.melding(f'{naam} vaart door eigen water.')
+            if self.niveau >= 2 and v['niveau'] < 2:
+                self.info(p, f"{naam} heeft te weinig goud om hier te bouwen ({kosten} nodig). Doorvaren!")
+            else:
+                self.info(p, f'{naam} vaart door eigen water.', duur=1600)
             return self.einde_beurt()
         eigenaar = self.speler(v['eigenaar'])
         t = self.tol(i)
@@ -554,11 +590,13 @@ class Spel:
         return self.einde_beurt()
 
     def betaal_tol(self, p, q, i):
-        b = min(self.tol(i), p['goud'])
+        t = self.tol(i)
+        b = min(t, p['goud'])
         p['goud'] -= b
         q['goud'] += b
-        self.ev('tol', van=p['pid'], naar=q['pid'], bedrag=b, vakje=i)
-        self.melding(f"{p['naam']} betaalt {b} tol aan {q['naam']}.")
+        tekort = b < t
+        self.ev('tol', duur=2800 if tekort else None, van=p['pid'], naar=q['pid'], bedrag=b, vakje=i, tol=t, tekort=tekort)
+        self.melding(f"{p['naam']} betaalt {b} tol aan {q['naam']}." + (f" Meer goud had {p['naam']} niet (de tol was {t})." if tekort else ''))
 
     def trek_kaart(self, p):
         mag = [k for k in KAARTEN if not (k[0] == 'kogel' and self.niveau < 2) and not (k[0] == 'mijn' and self.niveau < 3)]
@@ -570,7 +608,7 @@ class Spel:
         elif kid == 'matroos':
             p['bemanning'] = min(8, p['bemanning'] + 1)
         elif kid == 'kaart':
-            p['bonus'] += 1
+            self.geef_bonus(p, 1, 'schatkaart')
         elif kid == 'lek':
             p['goud'] -= min(30, p['goud'])
         else:
@@ -678,7 +716,7 @@ class Spel:
                 uitkomst = 'plunder'
                 t = f"{p['naam']} plundert {q['naam']}: {buit} goud!"
             if was_koploper:
-                p['bonus'] += 1
+                self.geef_bonus(p, 1, 'premie')
                 t += ' Premie op de koploper: +1 ster!'
         else:
             p['bemanning'] = max(0, p['bemanning'] - 1)
@@ -741,9 +779,9 @@ class Spel:
             for p in self.spelers:
                 n = inzet.get(p['pid'], 0)
                 if n >= 1:
-                    p['bonus'] += 1
+                    self.geef_bonus(p, 1, 'kraken')
                 if n == hoogste and n >= 1:
-                    p['bonus'] += 2
+                    self.geef_bonus(p, 2, 'kraken')
         else:
             for p in self.spelers:
                 p['goud'] -= min(50, p['goud'])
@@ -754,12 +792,14 @@ class Spel:
         rijkst = max(p['goud'] for p in self.spelers)
         for p in self.spelers:
             if p['goud'] == rijkst:
-                p['bonus'] += 2
+                self.geef_bonus(p, 2, 'rijkst')
         self.check_missies()
         rang = sorted(self.spelers, key=lambda p: (self.sterren(p), p['goud']), reverse=True)
-        self.uitslag = [{'pid': p['pid'], 'sterren': self.sterren(p), 'goud': p['goud']} for p in rang]
+        self.uitslag = [{'pid': p['pid'], 'sterren': self.sterren(p), 'goud': p['goud'], 'detail': self.detail(p)} for p in rang]
         self.fase = 'einde'
-        self.ev('einde', winnaar=rang[0]['pid'])
+        rijen = self.rijen()
+        self.ev('einde', duur=1700 * len(rijen) + 5000, winnaar=rang[0]['pid'],
+                rijen=[{'id': k, 'naam': n} for k, n in rijen])
         self.melding(f"{rang[0]['naam']} wint Eilandkapers!")
 
     # ---------- staat ----------
@@ -778,7 +818,7 @@ class Spel:
                 'online': any(c['pid'] == p['pid'] for c in self.clients),
             } for p in self.spelers],
             'kraken': {'sterkte': self.kraken['sterkte'], 'klaar': list(self.kraken['inzet'].keys())} if self.kraken else None,
-            'uitslag': self.uitslag,
+            'uitslag': self.uitslag, 'rijen': [{'id': k, 'naam': n} for k, n in self.rijen()],
             'keuzeTekst': self.keuze['tekst'] if self.keuze else None,
             'tactiek': {'aanvaller': self.tactiek['a'], 'verdediger': self.tactiek['d'], 'vakje': self.tactiek['vakje'],
                         'klaar': list(self.tactiek['keuze']), 'tot': self.tactiek['tot']} if self.tactiek else None,
