@@ -48,7 +48,9 @@ TACTIEKEN = {'kanonnen': 'Kanonnen', 'enteren': 'Enteren', 'ontwijken': 'Ontwijk
 VERSLAAT = {'kanonnen': 'enteren', 'enteren': 'ontwijken', 'ontwijken': 'kanonnen'}
 TACTIEK_TIJD = 30  # seconden; wie dan nog niet koos, krijgt een willekeurige tactiek
 MIJN_PRIJS = 50
-REGELS_PAGINAS = 8  # aantal pagina's spelregels op de tv (zie tv.html)
+# Niveaus: 1 Scheepsmaatje (simpel), 2 Stuurman, 3 Kapitein (alles).
+NIVEAUS = {1: 'Scheepsmaatje', 2: 'Stuurman', 3: 'Kapitein'}
+REGELS_PAGINAS = {1: 5, 2: 8, 3: 8}  # aantal pagina's spelregels op de tv per niveau (zie tv.html)
 MISSIES = [
     ('vulkaan2', 'Bezit 2 vakjes bij Vulkaaneiland'),
     ('slagen2', 'Win 2 zeeslagen'),
@@ -101,6 +103,7 @@ class Spel:
         self.seq = 0
         self.geluid = {'muziek': True, 'effecten': True}  # blijft bewaard tussen spellen
         self.regels = None  # pagina van de spelregels op de tv, of None
+        self.niveau = 3  # gekozen door de spelleider in de lobby; blijft bewaard
         self.nieuw_spel([])
 
     # ---------- basis ----------
@@ -149,6 +152,8 @@ class Spel:
 
     # ---------- telling ----------
     def eilandheer(self, eiland):
+        if self.niveau < 2:
+            return None
         tel = {}
         for i, v in enumerate(self.vakjes):
             if eiland_van(i) == eiland and v['eigenaar']:
@@ -175,7 +180,7 @@ class Spel:
         return s[0]['pid'] if self.sterren(s[0]) > self.sterren(s[1]) else None
 
     def is_laatste(self, p):
-        if len(self.spelers) < 2:
+        if len(self.spelers) < 2 or self.niveau < 3:
             return False
         mijn = self.sterren(p)
         return all(self.sterren(q) > mijn for q in self.spelers if q is not p)
@@ -247,11 +252,23 @@ class Spel:
                 if k in d:
                     self.geluid[k] = bool(d[k])
             return
+        if soort == 'niveau':
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kiest het niveau.')
+            if self.fase != 'lobby':
+                raise Fout('Het niveau kies je voor het spel begint.')
+            n = int(d.get('niveau', 3))
+            if n not in NIVEAUS:
+                raise Fout('Dat niveau bestaat niet.')
+            self.niveau = n
+            if self.regels is not None:
+                self.regels = min(self.regels, REGELS_PAGINAS[n] - 1)
+            return
         if soort == 'regels':
             if self.spelers[0] is not p:
                 raise Fout('Alleen de eerste speler zet de spelregels op de tv.')
             pg = d.get('pagina')
-            self.regels = None if pg is None else max(0, min(REGELS_PAGINAS - 1, int(pg)))
+            self.regels = None if pg is None else max(0, min(REGELS_PAGINAS[self.niveau] - 1, int(pg)))
             return
         if soort == 'verleng':
             if self.spelers[0] is not p:
@@ -314,12 +331,12 @@ class Spel:
         missies = random.sample(MISSIES, len(self.spelers))
         for q, m in zip(self.spelers, missies):
             self.reset_speler(q)
-            q['missie'] = m
+            q['missie'] = m if self.niveau >= 2 else None
         self.ronde = 1
         self.beurt = 0
         self.fase = 'gooien'
         self.ev('beurt', pid=self.spelers[0]['pid'], ronde=1)
-        self.melding(f"{self.spelers[0]['naam']} is aan de beurt.")
+        self.melding(f"Niveau {NIVEAUS[self.niveau]}. {self.spelers[0]['naam']} is aan de beurt.")
 
     def gooi(self, p, wind):
         if self.fase != 'gooien':
@@ -380,9 +397,9 @@ class Spel:
                 opties.append(('m1', '1 matroos (30)'))
             if p['goud'] >= 60 and p['bemanning'] < 7:
                 opties.append(('m2', '2 matrozen (60)'))
-            if p['goud'] >= 40:
+            if p['goud'] >= 40 and self.niveau >= 2:
                 opties.append(('kogel', 'Kanonskogel (40)'))
-            if p['goud'] >= MIJN_PRIJS:
+            if p['goud'] >= MIJN_PRIJS and self.niveau >= 3:
                 opties.append(('mijn', f'Zeemijn ({MIJN_PRIJS})'))
             opties.append(('niets', 'Niets kopen'))
             return self.vraag(p, 'markt', 'Welkom op de markt!', opties)
@@ -404,7 +421,7 @@ class Spel:
             self.melding(f'{naam} heeft te weinig goud om hier te kopen.')
             return self.einde_beurt()
         if v['eigenaar'] == p['pid']:
-            if v['niveau'] < 2:
+            if v['niveau'] < 2 and self.niveau >= 2:
                 kosten = prijs // 2 if v['niveau'] == 0 else prijs
                 wat = 'een haven' if v['niveau'] == 0 else 'een fort'
                 if p['goud'] >= kosten:
@@ -416,7 +433,9 @@ class Spel:
         t = self.tol(i)
         opties = [('tol', f'Betaal {t} tol')]
         reden = ''
-        if v['schild']:
+        if self.niveau < 2:
+            pass
+        elif v['schild']:
             reden = ' Dit vakje heeft een schild.'
         elif p['bemanning'] < 1:
             reden = ' Je hebt geen bemanning om aan te vallen.'
@@ -494,7 +513,9 @@ class Spel:
             if oid == 'tol':
                 self.betaal_tol(p, eigenaar, i)
                 return self.einde_beurt()
-            return self.start_tactiek(p, eigenaar, i)
+            if self.niveau >= 3:
+                return self.start_tactiek(p, eigenaar, i)
+            return self.zeeslag(p, eigenaar, i)
 
     def kies_storm(self, p, oid):
         if oid == 'man':
@@ -516,7 +537,8 @@ class Spel:
         self.melding(f"{p['naam']} betaalt {b} tol aan {q['naam']}.")
 
     def trek_kaart(self, p):
-        kid, naam, uitleg, _ = random.choices(KAARTEN, weights=[k[3] for k in KAARTEN])[0]
+        mag = [k for k in KAARTEN if not (k[0] == 'kogel' and self.niveau < 2) and not (k[0] == 'mijn' and self.niveau < 3)]
+        kid, naam, uitleg, _ = random.choices(mag, weights=[k[3] for k in mag])[0]
         if kid == 'munten':
             p['goud'] += 40
         elif kid == 'buit':
@@ -536,7 +558,7 @@ class Spel:
     def leg_mijn(self, p, vakje):
         if self.fase != 'gooien':
             raise Fout('Een mijn leg je aan het begin van je beurt.')
-        if 'mijn' not in p['kaarten']:
+        if self.niveau < 3 or 'mijn' not in p['kaarten']:
             raise Fout('Je hebt geen zeemijn.')
         try:
             i = int(vakje)
@@ -594,7 +616,7 @@ class Spel:
     def zeeslag(self, p, q, i, ta=None, td=None):
         v = self.vakjes[i]
         basistol = EILANDEN[eiland_van(i)][1]
-        was_koploper = self.koploper() == q['pid']
+        was_koploper = self.niveau >= 3 and self.koploper() == q['pid']
         a = random.randint(1, 6)
         d = random.randint(1, 6)
         a_extra = d_extra = 0
@@ -658,6 +680,9 @@ class Spel:
         if self.beurt == 0:
             self.ronde += 1
             if self.ronde > self.rondes:
+                if self.niveau < 2:
+                    self.ronde = self.rondes
+                    return self.eindtelling()
                 return self.start_kraken()
         nxt = self.spelers[self.beurt]
         nxt['herworp'] = False
@@ -699,6 +724,9 @@ class Spel:
             for p in self.spelers:
                 p['goud'] -= min(50, p['goud'])
         self.ev('krakenuitslag', totaal=totaal, sterkte=self.kraken['sterkte'], gewonnen=gewonnen, inzet=inzet)
+        self.eindtelling()
+
+    def eindtelling(self):
         rijkst = max(p['goud'] for p in self.spelers)
         for p in self.spelers:
             if p['goud'] == rijkst:
@@ -716,7 +744,7 @@ class Spel:
         s = {
             'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
             'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
-            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS, 'nu': time.time(), 'url': URL,
+            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS[self.niveau], 'niveau': self.niveau, 'niveauNaam': NIVEAUS[self.niveau], 'nu': time.time(), 'url': URL,
             'koploper': self.koploper() if self.fase != 'lobby' else None,
             'vakjes': self.vakjes,
             'spelers': [{
