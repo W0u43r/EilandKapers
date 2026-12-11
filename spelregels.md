@@ -22,7 +22,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 - **Wie begint?** Bij de start gooit iedereen op de tv een dobbelsteen. Wie het hoogst gooit, begint. Bij gelijk gooien alleen de hoogsten nog een keer.
 
-- Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 8).
+- Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 12).
 - *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad of iPhone.
 - De eerste speler die meedoet, is de **spelleider**. Die kiest het niveau en het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
 - Tijdens het spel staan de knoppen van de spelleider achter één knop **Spelleider** op de iPad of iPhone:
@@ -70,9 +70,8 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
 
 1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad of iPhone een plek op het schip: **voorkant**, **midden** of **achterkant**.
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
-   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: niemand krijgt iets.
-   - *(Stuurman)* Daar wordt niet geraden: in 1 op de 3 gevechten staat de verdediger toevallig op de goede plek en krijgt hij **+2**.
-   - Zo wint de aanvaller 1 op de 3 gevechten (bij evenveel bemanning, zonder fort).
+   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+1**.
+   - Zo wint de aanvaller ongeveer 44 van de 100 gevechten. Op Stuurman wordt niet geraden: dan ongeveer 42 van de 100 (bij evenveel bemanning, zonder fort).
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
 2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
 3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger).
@@ -83,7 +82,7 @@ Wat er gebeurt:
 
 - Eerste overwinning op een vakje: je **plundert** (je pakt 2× de basistol). Er komt een **doodskop** in jouw kleur op het vakje.
 - Win je **bij een latere beurt** nog een keer op dat vakje: je **verovert** het. Een fort wordt dan een haven, een haven wordt weer gewoon water.
-- Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 8 hebben) en je betaalt toch de tol.
+- Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 12 hebben) en je betaalt toch de tol.
 - Je mag **altijd** aanvallen als je op het water van een ander landt, ook zonder bemanning en ook als je die speler net al aanviel.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
 

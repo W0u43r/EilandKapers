@@ -1069,7 +1069,7 @@ function regelsVoor(n){
   const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je ${APPS} en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
   const markt=n>=3?'koop matrozen of een Zeemijn':n>=2?'koop matrozen':'koop een Gunstige wind';
   const eil=['De eilanden',`${EILANDTABEL}<ul><li>Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een steiger ernaartoe.</li><li><b>Schatkist</b> (3 keer): trek een kaart. <b>Storm</b>: ${n>=2?'betaal 40 goud of verlies 1 matroos':'betaal 40 goud'}. <b>Markt</b>: ${markt}.</li>${n>=2?'<li>Heb je 3 vakjes bij één eiland? Dan ben je <b>Eilandheer</b>: dubbele tol en +2 sterren.</li>':''}</ul>`];
-  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je ${APPS}: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: niemand krijgt iets.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je ${APPS}. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort.${n<3?' In 1 op de 3 gevechten staat de verdediger toevallig op de goede plek: <b>+2</b>.':''}</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
+  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je ${APPS}: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: de aanvaller krijgt +1.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je ${APPS}. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort.</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
   const plunder=['Plunderen en veroveren',`<ul><li>Eerste keer winnen: je <b>plundert</b> en pakt goud. Er komt een <b>doodskop</b> in jouw kleur op het vakje.</li><li>Win je <b>later nog een keer</b> op dat vakje (bij een volgende beurt)? Dan <b>verover</b> je het!</li><li>Verlies je: 1 matroos loopt <b>over naar de winnaar</b> en je betaalt toch de tol.</li><li>Je mag <b>altijd</b> aanvallen als je op het water van een ander landt.</li>${n>=3?'<li>Versla je de <b>koploper</b>, dan krijg je +1 ster extra.</li>':''}</ul>`];
   const kaarten=[n>=3?'Kaarten en zeemijnen':'De schatkist',`<ul><li>In de schatkist vind je goud${n>=2?', een matroos':''}, een ster of juist een lek in je schip.</li><li><b>Gunstige wind</b>: bewaar hem en kies later zelf wat je gooit.</li>${n>=3?'<li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje (tik het aan op de kaart op je iPad of iPhone). Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li>':''}</ul>`];
   const sterren=[n>=2?'Sterren tellen':'Wie wint er?',`<ul><li><b>1 ster</b> per vakje dat van jou is.</li>${n>=2?'<li>+1 voor een haven, +2 voor een fort.</li><li><b>+2</b> per eiland waar je Eilandheer bent.</li><li><b>+2</b> per gehaalde geheime missie.</li><li><b>1 ster per 2 bemanning</b> die je aan het eind nog hebt.</li>':''}<li>Losse sterren uit de schatkist${n>=3?' en de koploper-premie':''}.</li>${n>=2?'':'<li>Na de laatste ronde krijgt wie het meeste goud heeft nog <b>+2 sterren</b>.</li><li><b>De meeste sterren wint!</b> Gelijk? Dan wint wie het meeste goud heeft.</li>'}</ul>`];
@@ -1248,7 +1248,7 @@ async function handle(e,s){
   case 'raden':{const A=P(s,e.aanvaller),D=P(s,e.verdediger);$('tp').classList.remove('on');
     const u=slagOpen(s,e.aanvaller,e.verdediger,(s.slag||{}).vakje);u.plekA=e.a_plek;u.plekD=e.d_plek;u.raad=e.winnaar;slagPlek();
     msg(e.winnaar==='d'?`${D.naam} raadt het goed: de aanval komt aan de ${PLEK[e.a_plek].toLowerCase()}! ${D.naam} krijgt +2.`
-      :`${A.naam} valt aan de ${PLEK[e.a_plek].toLowerCase()} aan, maar ${D.naam} verdedigt de ${PLEK[e.d_plek].toLowerCase()}. Mis geraden: niemand krijgt iets.`);
+      :`${A.naam} valt aan de ${PLEK[e.a_plek].toLowerCase()} aan, maar ${D.naam} verdedigt de ${PLEK[e.d_plek].toLowerCase()}. Mis geraden: ${A.naam} krijgt +1.`);
     speel('koop');await wait(2200);{const A=P(s,e.aanvaller),D=P(s,e.verdediger);msg(appVan(A)===appVan(D)?`Gooi nu allebei op je ${appVan(A)}!`:`Gooi nu allebei: ${A.naam} op de ${appVan(A)}, ${D.naam} op de ${appVan(D)}!`);}break;}
   case 'slagworp':{const u=slagUI;if(!u)break;const kant=e.pid===u.a?'sa':'sd';u.worp[e.pid]=e.n;speel('worp');await slagRol(kant,e.n);msg(`${P(s,e.pid).naam} gooit ${e.n}.`);await wait(400);break;}
   case 'mijn':{const p=P(s,e.pid),pos=tilePos(e.vakje),sp=shipPos(e.pid);focus(pos,12);
@@ -1300,11 +1300,16 @@ async function pump(){
   if(pumping)return;pumping=true;
   while(Q.length){
     const d=Q.shift(),ep=epoch;
-    for(const e of d.events){if(['worp','slagworp'].includes(e.type))leesTot=0;const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
+    for(const e of d.events){if(e.seq>laatsteSeq)laatsteSeq=e.seq;if(['worp','slagworp'].includes(e.type))leesTot=0;const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
     if(ep===epoch)apply(d.staat);
   }
+  // alles laten zien: wacht nog tot de laatste melding gelezen is en meld dan de server dat de tv klaar is
+  const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));
   pumping=false;
+  if(Q.length)return pump();
+  if(laatsteSeq>gemeldSeq){gemeldSeq=laatsteSeq;fetch('/actie',{method:'POST',body:JSON.stringify({pid:'tv',type:'tvklaar',seq:laatsteSeq})}).catch(()=>{});}
 }
+let laatsteSeq=0,gemeldSeq=0;
 function connect(){
   // Nieuwe versie op de server? Dan laadt het bord zichzelf opnieuw.
   const TV_VERSIE='__VERSIE__';
@@ -1328,7 +1333,7 @@ const STANDEN=[
   {naam:'Mooi',      budget:1920*1080*1.5, msaa:4, schaduw:2048, gloed:false, tilt:false},
   {naam:'Normaal',   budget:1920*1080,     msaa:4, schaduw:1024, gloed:false, tilt:false},
   {naam:'Snel',      budget:1600*900,      msaa:2, schaduw:1024, gloed:false, tilt:false},
-  {naam:'Heel snel', budget:1280*720,      msaa:0, schaduw:0,    gloed:false, tilt:false},
+  {naam:'Heel snel', budget:1280*720,      msaa:2, schaduw:0,    gloed:false, tilt:false},  // altijd anti-aliasing
 ];
 let stand=0,handStand=null;
 function maat(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const st=STANDEN[stand];
@@ -1348,19 +1353,23 @@ function zetStand(n,melden){
 let laatsteMaat='';
 const ro=new ResizeObserver(()=>{const m=stage.clientWidth+'x'+stage.clientHeight+'@'+(window.devicePixelRatio||1);
   // ander scherm of andere grootte (bijv. naar de tv gesleept): opnieuw proberen vanaf de mooiste stand
-  if(m!==laatsteMaat&&laatsteMaat&&handStand===null){laatsteMaat=m;zetStand(0,false);meet.reset();return;}
+  if(m!==laatsteMaat&&laatsteMaat&&handStand===null){laatsteMaat=m;meet.bodem=0;meet.proef=null;zetStand(0,false);meet.reset();return;}
   laatsteMaat=m;maat();});
 ro.observe(stage);
 addEventListener('keydown',e=>{if(e.key!=='q'&&e.key!=='Q')return;
   if(handStand===null)handStand=(stand+1)%STANDEN.length;else{handStand++;if(handStand>=STANDEN.length)handStand=null;}
   zetStand(handStand===null?0:handStand,true);meet.reset();});
 // meting: echte tijd tussen beelden, over blokken van 2 seconden
-const meet={t0:0,n:0,reset(){this.t0=0;this.n=0;},
+// Pas lichter na 3 trage blokken op rij (één hapering telt niet). Loopt het daarna een halve minuut
+// vloeiend, dan weer een stand mooier. Zakt die mooiere stand meteen weer weg, dan blijft het daarna lichter.
+const meet={t0:0,n:0,traag:0,vlot:0,bodem:0,proef:null,reset(){this.t0=0;this.n=0;this.traag=0;this.vlot=0;},
   tel(now){if(document.hidden||handStand!==null){this.reset();return;}
     if(!this.t0){this.t0=now;this.n=0;return;}this.n++;const dur=now-this.t0;if(dur<2000)return;
     const fps=this.n*1000/dur;this.t0=now;this.n=0;
-    // alleen lichter maken, niet vanzelf terug: anders wisselt het beeld steeds heen en weer
-    if(fps<45&&stand<STANDEN.length-1)zetStand(stand+1,true);}};
+    if(fps<45){this.vlot=0;if(++this.traag>=3&&stand<STANDEN.length-1){
+        if(this.proef!==null&&now-this.proef<20000)this.bodem=stand+1;   // net mooier gezet en meteen te traag
+        this.proef=null;this.traag=0;zetStand(stand+1,true);}}
+    else{this.traag=0;if(fps>=56&&++this.vlot>=15&&stand>this.bodem){this.vlot=0;this.proef=now;zetStand(stand-1,true);}}}};
 
 // loop
 const clock=new THREE.Clock(),pv=new THREE.Vector3();

@@ -24,6 +24,7 @@ MAP = os.path.dirname(os.path.abspath(__file__))
 
 APPARATEN = ('iPad', 'iPhone', 'telefoon', 'tablet', 'computer')
 MAX_SPELERS = 6
+MAX_BEMANNING = 12  # zoveel matrozen kan een schip hoogstens hebben
 KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'roze', 'turkoois', 'bruin', 'zwart']
 EILANDEN = {  # naam: (prijs, basistol)
     'Palmeiland': (60, 20),
@@ -49,8 +50,8 @@ KAARTEN = [  # id, naam, uitleg, gewicht
 ]
 BEWAARKAARTEN = {'wind': 'Gunstige wind', 'mijn': 'Zeemijn'}
 # Zeeslag (Kapitein): raad waar de aanval komt. De aanvaller kiest in het geheim waar hij
-# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: niemand iets. Op Stuurman staat de verdediger in 1 op 3
-# gevechten toevallig op de goede plek (+2). Zo wint de aanvaller 1 op 3 gevechten (bij gelijke bemanning).
+# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: aanvaller +1. Zo wint de aanvaller ongeveer 44%
+# (bij gelijke bemanning). Op Stuurman wordt niet geraden: dan wint de aanvaller ongeveer 42%.
 PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
@@ -312,6 +313,14 @@ class Spel:
     # ---------- acties ----------
     def actie(self, pid, d):
         soort = d.get('type')
+        if soort == 'tvklaar':
+            # De tv heeft alles laten zien en uitgelezen: dan hoeft niemand langer te wachten
+            # dan nodig. (Zonder tv blijft de geschatte wachttijd gewoon staan.)
+            if int(d.get('seq') or 0) >= self.seq and self.bezig_tot > time.time() + 0.3:
+                self.bezig_tot = time.time() + 0.3
+                if self.slag and self.slag.get('tot'):
+                    self.zet_wekker()
+            return
         p = self.speler(pid)
         if soort == 'meedoen':
             return self.meedoen(pid, d)
@@ -525,9 +534,9 @@ class Spel:
             opties = []
             if self.niveau < 2 and p['goud'] >= 40:
                 opties.append(('wind', 'Gunstige wind (40)'))
-            if self.niveau >= 2 and p['goud'] >= 30 and p['bemanning'] < 8:
+            if self.niveau >= 2 and p['goud'] >= 30 and p['bemanning'] < MAX_BEMANNING:
                 opties.append(('m1', '1 matroos (30)'))
-            if self.niveau >= 2 and p['goud'] >= 60 and p['bemanning'] < 7:
+            if self.niveau >= 2 and p['goud'] >= 60 and p['bemanning'] < MAX_BEMANNING - 1:
                 opties.append(('m2', '2 matrozen (60)'))
             if p['goud'] >= MIJN_PRIJS and self.niveau >= 3:
                 opties.append(('mijn', f'Zeemijn ({MIJN_PRIJS})'))
@@ -670,7 +679,7 @@ class Spel:
         elif kid == 'buit':
             p['goud'] += 70
         elif kid == 'matroos':
-            p['bemanning'] = min(8, p['bemanning'] + 1)
+            p['bemanning'] = min(MAX_BEMANNING, p['bemanning'] + 1)
         elif kid == 'kaart':
             self.geef_bonus(p, 1, 'schatkaart')
         elif kid == 'lek':
@@ -705,7 +714,7 @@ class Spel:
         raden = self.niveau >= 3
         self.slag = {'nr': self.slag_nr, 'a': p['pid'], 'd': q['pid'], 'vakje': i,
                      'stap': 'raden' if raden else 'gooien', 'keuze': {}, 'worp': {},
-                     'raad': None if raden else ('d' if random.random() < 1 / 3 else None)}
+                     'raad': None}
         self.fase = 'zeeslag'
         self.ev('zeeslag', aanvaller=p['pid'], verdediger=q['pid'], vakje=i, raden=raden)
         if raden:
@@ -755,7 +764,7 @@ class Spel:
         if t['raad'] == 'd':
             self.melding(f"{d['naam']} raadt goed: de aanval komt aan de {PLEKKEN[ka].lower()}! {d['naam']} krijgt +2. Gooi allebei!")
         else:
-            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. Mis geraden, niemand krijgt iets. Gooi allebei!")
+            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. Mis geraden: {a['naam']} krijgt +1. Gooi allebei!")
         self.zet_wekker()
 
     def slag_gooi(self, p):
@@ -804,8 +813,10 @@ class Spel:
             plus_a.append(('Meer bemanning', 1))
         elif q['bemanning'] > p['bemanning']:
             plus_d.append(('Meer bemanning', 1))
-        if raad == 'd':
-            plus_d.append(('Goed geraden' if self.niveau >= 3 else 'Op de goede plek', 2))
+        if raad == 'a':
+            plus_a.append(('Goed aangevallen', 1))
+        elif raad == 'd':
+            plus_d.append(('Goed geraden', 2))
         ta = a + sum(n for _, n in plus_a)
         td = d + sum(n for _, n in plus_d)
         gevolgen = []
@@ -840,7 +851,7 @@ class Spel:
             overloper = p['bemanning'] >= 1
             p['bemanning'] = max(0, p['bemanning'] - 1)
             if overloper:  # het bemanningslid loopt over naar de winnaar
-                q['bemanning'] = min(8, q['bemanning'] + 1)
+                q['bemanning'] = min(MAX_BEMANNING, q['bemanning'] + 1)
             uitkomst = 'verloren'
             b = min(self.tol(i), p['goud'])
             p['goud'] -= b

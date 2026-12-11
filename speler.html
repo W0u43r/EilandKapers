@@ -523,9 +523,9 @@ function render(){
   const kiesPlek=ikVecht&&sl.stap==='raden'&&!gekozen,gooiSlag=ikGooiSlag();
   let t;
   if(sl){const tegen=naamVan(ikAanval?sl.verdediger:sl.aanvaller),rest=Math.max(0,Math.ceil(sl.tot-(Date.now()/1000+skew))),nog=rest?` (nog ${rest} s)`:'';
-    const bw=sl.raad&&(sl.raad==='a'?sl.aanvaller:sl.verdediger),pb=2,bonus=sl.raad==='d'&&bw?(bw===pid?` Jij kreeg +${pb} voor de plek.`:` ${naamVan(bw)} kreeg +${pb} voor de plek.`):'';
-    if(kiesPlek)t=ikAanval?`Zeeslag tegen ${tegen}! Kies in het geheim waar je aanvalt. Raadt ${tegen} het goed, dan krijgt ${tegen} +2. Raadt ${tegen} het fout, dan krijgt niemand iets.${nog}`
-      :`${tegen} valt je aan! Kies in het geheim waar je verdedigt. Raad je goed waar de aanval komt, dan krijg jij +2.${nog}`;
+    const bw=sl.raad&&(sl.raad==='a'?sl.aanvaller:sl.verdediger),pb=sl.raad==='a'?1:2,bonus=bw?(bw===pid?` Jij kreeg +${pb} voor de plek.`:` ${naamVan(bw)} kreeg +${pb} voor de plek.`):'';
+    if(kiesPlek)t=ikAanval?`Zeeslag tegen ${tegen}! Kies in het geheim waar je aanvalt. Raadt ${tegen} het goed, dan krijgt ${tegen} +2. Raadt ${tegen} het fout, dan krijg jij +1.${nog}`
+      :`${tegen} valt je aan! Kies in het geheim waar je verdedigt. Raad je goed waar de aanval komt, dan krijg jij +2. Anders krijgt ${tegen} +1.${nog}`;
     else if(ikVecht&&sl.stap==='raden')t=`Je koos ${PLEK[gekozen].toLowerCase()}. Wachten op ${tegen}…`;
     else if(gooiSlag)t=`Gooi voor de zeeslag tegen ${tegen}!${bonus} Wie hoger uitkomt, wint.${nog}`;
     else if(ikVecht)t=`Je gooide ${sl.worp[pid]}. Wachten op ${tegen}…`;
