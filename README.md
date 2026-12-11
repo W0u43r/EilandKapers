@@ -1,6 +1,6 @@
 # Eilandkapers
 
-Een zelfbedacht piratenbordspel voor 2 tot 6 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad in Safari, allemaal via hetzelfde wifi-netwerk.
+Een zelfbedacht piratenbordspel voor 2 tot 6 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad of iPhone in Safari, allemaal via hetzelfde wifi-netwerk.
 
 ## Spelen
 
@@ -22,7 +22,7 @@ Voor AirPlay helpt het ook om in de beeldscherminstellingen bij de Apple TV de r
 
 ## Geluid
 
-Het bord maakt zelf geluid: zee-geruis, vijf eigen deuntjes die elkaar afwisselen (zeemanslied, hoornpijp, wals, schattenjacht en mars) en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
+Het bord maakt zelf geluid: zee-geruis, vijf eigen deuntjes die elkaar afwisselen (zeemanslied, hoornpijp, wals, schattenjacht en mars) en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad of iPhone. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
 
 ### Met de hand
 
@@ -34,18 +34,18 @@ Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
    python3 server.py
    ```
 
-   Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads de Mac niet bereiken.
+   Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads en iPhones de Mac niet bereiken.
 2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
-3. Elke speler scant met de iPad de QR-code op de tv, of typt het adres dat eronder staat. De iPads moeten op hetzelfde wifi-netwerk zitten.
-4. Iedereen kiest een naam en een van de 8 kleuren. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
+3. Elke speler scant met de iPad of iPhone de QR-code op de tv, of typt het adres dat eronder staat. De iPads en iPhones moeten op hetzelfde wifi-netwerk zitten.
+4. Iedereen kiest een naam en een van de 8 kleuren. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein), het bord (speelbord op tafel of eilanden op zee) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
 
 De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
 
 ## Bestanden
 
-- `server.py`: de spelserver. Bewaakt de spelregels, houdt de stand bij en stuurt elke verandering live naar de tv en de iPads.
+- `server.py`: de spelserver. Bewaakt de spelregels, houdt de stand bij en stuurt elke verandering live naar de tv en de iPads en iPhones.
 - `tv.html`: het bord op de tv, de realistische 3D-versie.
-- `speler.html`: het scherm op de iPad van elke speler.
+- `speler.html`: het scherm op de iPad of iPhone van elke speler.
 - `spelregels.md`: de volledige spelregels.
 - `Eilandkapers.app`: Mac-app die de server start en het bord op volledig scherm toont; bron in `mac-app/`.
 - `icoon/`: het piratenicoon (SVG-bron en PNG's) en de app-instellingen voor het beginscherm (`manifest-*.json`).
@@ -60,6 +60,6 @@ Testen met meerdere spelers op één computer kan door achter het spelersadres e
 - 12, 20, 30 of 40 rondes, en de spelleider kan tijdens het spel verlengen. Wie de meeste sterren heeft, wint.
 - Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Eerst plunderen, pas bij een tweede overwinning het eiland veroveren.
-- Geheim op je iPad: je 2 missies, je kaarten, waar je in de zeeslag aanvalt of verdedigt (voorkant, midden, achterkant) en waar je zeemijnen liggen.
-- In de zeeslag gooien aanvaller en verdediger allebei zelf op hun iPad.
+- Geheim op je iPad of iPhone: je 2 missies, je kaarten, waar je in de zeeslag aanvalt of verdedigt (voorkant, midden, achterkant) en waar je zeemijnen liggen.
+- In de zeeslag gooien aanvaller en verdediger allebei zelf op hun iPad of iPhone.
 - Finale: de kraken valt aan en iedereen verdedigt samen.

@@ -3,11 +3,11 @@
 
 Start op de Mac met:  python3 server.py
 Open dan op de Mac (tv):  http://localhost:8739/tv
-Spelers openen op hun iPad het adres dat op de tv staat (of scannen de QR-code).
+Spelers openen op hun iPad of iPhone het adres dat op de tv staat (of scannen de QR-code).
 
 Alleen Python 3 nodig, geen extra pakketten. De server houdt de spelstand bij,
 controleert de spelregels en stuurt elke verandering live (Server-Sent Events)
-naar de tv en de iPads.
+naar de tv en de iPads en iPhones.
 """
 import json
 import os
@@ -122,6 +122,7 @@ class Spel:
         self.geluid = {'muziek': True, 'effecten': True}  # blijft bewaard tussen spellen
         self.regels = None  # pagina van de spelregels op de tv, of None
         self.niveau = 3  # gekozen door de spelleider in de lobby; blijft bewaard
+        self.bord = 'tafel'  # 'tafel' (speelbord op tafel) of 'zee' (vakjes op het water)
         self.nieuw_spel([])
 
     # ---------- basis ----------
@@ -333,6 +334,15 @@ class Spel:
             for k in ('muziek', 'effecten'):
                 if k in d:
                     self.geluid[k] = bool(d[k])
+            return
+        if soort == 'bord':
+            if self.spelers[0] is not p:
+                raise Fout('Alleen de eerste speler kiest het bord.')
+            if self.fase != 'lobby':
+                raise Fout('Het bord kies je voor het spel begint.')
+            if d.get('bord') not in ('tafel', 'zee'):
+                raise Fout('Dat bord bestaat niet.')
+            self.bord = d['bord']
             return
         if soort == 'niveau':
             if self.spelers[0] is not p:
@@ -670,7 +680,7 @@ class Spel:
 
     # ---------- zeeslag ----------
     # Stap 1 (alleen Kapitein): allebei in het geheim een plek kiezen.
-    # Stap 2: aanvaller en verdediger gooien allebei zelf op de iPad.
+    # Stap 2: aanvaller en verdediger gooien allebei zelf op de iPad of iPhone.
     def start_slag(self, p, q, i):
         self.slag_nr += 1
         raden = self.niveau >= 3
@@ -681,7 +691,7 @@ class Spel:
         if raden:
             self.melding(f"{p['naam']} valt {q['naam']} aan! Kies allebei in het geheim een plek.")
         else:
-            self.melding(f"{p['naam']} valt {q['naam']} aan! Gooi allebei op je iPad.")
+            self.melding(f"{p['naam']} valt {q['naam']} aan! Gooi allebei op je iPad of iPhone.")
         self.zet_wekker()
 
     def zet_wekker(self):
@@ -862,7 +872,7 @@ class Spel:
         sterkte = max(2, round(totaal * 0.6) + random.choice((-1, 0, 1)))
         self.kraken = {'sterkte': sterkte, 'inzet': {}}
         self.ev('kraken', sterkte=sterkte)
-        self.melding('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.')
+        self.melding('De kraken komt! Kies op je iPad of iPhone hoeveel bemanning je stuurt.')
 
     def kraken_inzet(self, p, d):
         if self.fase != 'kraken':
@@ -919,7 +929,7 @@ class Spel:
         s = {
             'fase': self.fase, 'ronde': self.ronde, 'rondes': self.rondes,
             'beurt': cur['pid'] if cur else None, 'tekst': self.tekst,
-            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS[self.niveau], 'niveau': self.niveau, 'versie': {'speler': versie('speler.html'), 'tv': versie('tv.html')}, 'niveauNaam': NIVEAUS[self.niveau], 'nu': time.time(), 'url': URL,
+            'bezigTot': self.bezig_tot, 'geluid': self.geluid, 'regels': self.regels, 'regelsPaginas': REGELS_PAGINAS[self.niveau], 'niveau': self.niveau, 'bord': self.bord, 'versie': {'speler': versie('speler.html'), 'tv': versie('tv.html')}, 'niveauNaam': NIVEAUS[self.niveau], 'nu': time.time(), 'url': URL,
             'koploper': self.koploper() if self.fase != 'lobby' else None,
             'vakjes': self.vakjes,
             'spelers': [{
@@ -1073,7 +1083,7 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def handle_error(self, request, client_address):
-        # Een iPad die in slaap valt of een pagina die herlaadt is geen fout.
+        # Een iPad of iPhone die in slaap valt of een pagina die herlaadt is geen fout.
         import sys
         if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
             return
@@ -1095,7 +1105,7 @@ if __name__ == '__main__':
     srv = Server(('0.0.0.0', POORT), Handler)
     print('Eilandkapers draait!')
     print(f'  Tv (op deze Mac):  http://localhost:{POORT}/tv')
-    print(f'  Spelers (iPad):    {URL}')
+    print(f'  Spelers (iPad of iPhone):    {URL}')
     print('Stoppen: Ctrl+C')
     try:
         srv.serve_forever()

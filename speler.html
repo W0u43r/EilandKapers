@@ -185,6 +185,8 @@ button.bev.zeker,#eind-knoppen button.bev.zeker{background:#ff4b4b;color:#fff;bo
 #l-niveau button{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr);text-align:left;padding:10px 16px}
 #l-niveau button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
 #l-niveau small{display:block;font-size:14px;font-weight:500;opacity:.85}
+#l-bord button{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr);min-height:50px}
+#l-bord button.gekozen{background:#ffd23f;color:#5a2a00;box-shadow:0 5px 0 #c4620f}
 #l-rondes button{background:var(--knop);color:#fff;box-shadow:0 5px 0 var(--knopr)}
 .tg button{background:var(--knop)!important;color:#fff!important;box-shadow:0 5px 0 var(--knopr)!important}
 .tg button.aan{background:#3ccf6e!important;color:#073b1b!important;box-shadow:0 5px 0 #23964b!important}
@@ -227,7 +229,9 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     <div class="box" id="l-host" hidden>
       <h2>Welk niveau?</h2>
       <div class="ch" id="l-niveau" style="grid-template-columns:1fr"></div>
-      <h2 style="margin-top:16px">Hoe lang spelen jullie?</h2>
+      <h2 style="margin-top:14px">Welk bord?</h2>
+      <div class="ch" id="l-bord" style="grid-template-columns:1fr 1fr"><button type="button" data-b="tafel">Speelbord op tafel</button><button type="button" data-b="zee">Eilanden op zee</button></div>
+      <h2 style="margin-top:14px">Hoe lang spelen jullie?</h2>
       <div class="ch" id="l-rondes" style="grid-template-columns:repeat(2,1fr)"></div>
       <p class="fout" id="f-lobby"></p>
       <button type="button" class="btn" id="b-start">Start het spel</button>
@@ -321,12 +325,19 @@ const ANG=(()=>{const RX=11,RZ=7.2,N=2000,a0=Math.PI/2,cum=[0];let L=0;
   return out;})();
 // Minikaart: kies = vakjes die je kunt aantikken, bom = waar jouw mijnen liggen
 function kaartSVG(kies,bom){
-  const sc=27,cx=330,cy=230,P=i=>[cx+11*Math.cos(ANG[i])*sc,cy+7.2*Math.sin(ANG[i])*sc];
+  const tafel=(S.bord||'tafel')==='tafel',sc=tafel?25:27,cx=330,cy=230,isc=tafel?.9:1;
+  // tafelbord: vierkant met hoeken 0, 6, 13 en 19 (zelfde ligging als op de tv)
+  const VW=2.5,VC=2.2,HX=3*VW+VC/2,HZ=2.5*VW+VC/2,hoek={0:[-HX,HZ],6:[-HX,-HZ],13:[HX,-HZ],19:[HX,HZ]};
+  const LV=i=>{if(hoek[i])return [...hoek[i],VC,VC];
+    if(i<6)return [-HX,HZ-VC/2-VW*(i-.5),VC,VW];if(i<13)return [-HX+VC/2+VW*(i-6.5),-HZ,VW,VC];
+    if(i<19)return [HX,-HZ+VC/2+VW*(i-13.5),VC,VW];return [HX-VC/2-VW*(i-19.5),HZ,VW,VC];};
+  const P=i=>{if(!tafel)return [cx+11*Math.cos(ANG[i])*sc,cy+7.2*Math.sin(ANG[i])*sc,34,34];const [x,z,w,d]=LV(i);return [cx+x*sc,cy+z*sc,w*sc-6,d*sc-6];};
   let o=`<svg viewBox="0 0 660 460" role="img" aria-label="Kaart van het bord">`;
-  for(const [n,[,,c,x,z,r]] of Object.entries(GROEP))o+=`<circle cx="${cx+x*sc}" cy="${cy+z*sc}" r="${r*sc*.8}" fill="${c}" opacity=".35"/><text x="${cx+x*sc}" y="${cy+z*sc+5}" style="font-size:17px">${n}</text>`;
-  for(let i=0;i<NT;i++){const [x,y]=P(i),v=S.vakjes[i],e=eilandVan(i),g=e&&GROEP[e];
+  if(tafel)o+=`<rect x="${cx-(HX+VC/2+.3)*sc}" y="${cy-(HZ+VC/2+.3)*sc}" width="${(2*HX+VC+.6)*sc}" height="${(2*HZ+VC+.6)*sc}" rx="10" fill="#ead6ad" opacity=".25"/>`;
+  for(const [n,[,,c,x,z,r]] of Object.entries(GROEP))o+=`<circle cx="${cx+x*isc*sc}" cy="${cy+z*isc*sc}" r="${r*sc*.8*(tafel?.85:1)}" fill="${c}" opacity=".35"/><text x="${cx+x*isc*sc}" y="${cy+z*isc*sc+5}" style="font-size:17px">${n}</text>`;
+  for(let i=0;i<NT;i++){const [x,y,bw,bh]=P(i),v=S.vakjes[i],e=eilandVan(i),g=e&&GROEP[e];
     const eig=v.eigenaar&&S.spelers.find(p=>p.pid===v.eigenaar),fill=eig?KC[eig.kleur]:g?g[2]:'#f3e2b0',k=kies.includes(i);
-    o+=`<g class="vk${k?' kies':''}" ${k?`data-v="${i}" role="button" aria-label="Leg mijn bij ${e}"`:''}><rect x="${x-17}" y="${y-17}" width="34" height="34" rx="8" fill="${fill}" stroke="${g?g[2]:'#b07a00'}" stroke-width="2" opacity="${eig||!g?1:.55}"/>`;
+    o+=`<g class="vk${k?' kies':''}" ${k?`data-v="${i}" role="button" aria-label="Leg mijn bij ${e}"`:''}><rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="8" fill="${fill}" stroke="${g?g[2]:'#b07a00'}" stroke-width="2" opacity="${eig||!g?1:.55}"/>`;
     if(KIND[i])o+=`<text x="${x}" y="${y+5}" style="fill:#3d2a10">${KIND[i]==='Thuishaven'?'⚓':KIND[i]==='Schatkist'?'$':KIND[i]==='Storm'?'⚡':'M'}</text>`;
     if(eig&&v.niveau)o+=`<text x="${x}" y="${y+5}" style="font-size:15px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0008;stroke-width:3px">${v.niveau===2?'F':'H'}</text>`;
     if(v.geplunderd){const pl=S.spelers.find(p=>p.pid===v.geplunderd);if(pl)o+=`<circle cx="${x+15}" cy="${y-15}" r="8" fill="#1d1d22" stroke="${KC[pl.kleur]}" stroke-width="3"/>`;}
@@ -369,6 +380,7 @@ $('b-uit').addEventListener('click',async()=>{if(await stuur({type:'weg'},'f-lob
 let terugGeprobeerd=false;
 const NIVEAUS=[[1,'1 · Scheepsmaatje','Simpel: kopen, tol, schatkist, storm en markt. Geen bemanning en geen zeeslagen.'],[2,'2 · Stuurman','Plus bemanning, havens en forts, zeeslagen, 2 missies en de kraken.'],[3,'3 · Kapitein','Alles: ook raden waar de aanval komt, zeemijnen en inhaalhulp.']];
 $('l-niveau').innerHTML=NIVEAUS.map(([n,t,u])=>`<button type="button" data-n="${n}">${t}<small>${u}</small></button>`).join('');
+$('l-bord').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stuur({type:'bord',bord:b.dataset.b},'f-lobby');});
 $('l-niveau').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stuur({type:'niveau',niveau:+b.dataset.n},'f-lobby');});
 const RONDES=[[12,'Kort'],[20,'Normaal'],[30,'Lang'],[40,'Heel lang']];
 // aanbevolen aantal rondes: met minder spelers gaat een ronde sneller, dus meer rondes
@@ -469,6 +481,7 @@ function render(){
     show('v-lobby');$('l-naam').textContent=me.naam;lijst('l-spelers',false);
     const host=S.ik&&S.ik.host;$('l-host').hidden=!host;
     $('l-niveau').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',+b.dataset.n===S.niveau));
+    $('l-bord').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',b.dataset.b===(S.bord||'tafel')));
     tekenRondes();const gekozen=rondes||advies(S.spelers.length);
     $('l-rondes').querySelectorAll('button').forEach(b=>b.classList.toggle('gekozen',+b.dataset.r===gekozen));
     $('b-start').disabled=S.spelers.length<2;
@@ -551,7 +564,7 @@ function render(){
   clearTimeout(timer);if(wacht)timer=setTimeout(render,Math.max(100,(S.bezigTot-.25-(Date.now()/1000+skew))*1000+50));
 }
 
-// geluidjes op de iPad: iPadOS laat pas geluid toe na een tik, dus we ontgrendelen bij de eerste tik
+// geluidjes op de iPad of iPhone: iPadOS laat pas geluid toe na een tik, dus we ontgrendelen bij de eerste tik
 const AC=window.AudioContext||window.webkitAudioContext;let ac=null;
 function ontgrendel(){if(!AC)return;if(!ac)ac=new AC();if(ac.state!=='running')ac.resume();}
 addEventListener('touchend',ontgrendel,{passive:true});addEventListener('click',ontgrendel);
@@ -561,7 +574,7 @@ const tik=()=>{for(let i=0;i<8;i++)piep(500+Math.random()*700,.04,.12,'triangle'
 document.addEventListener('click',e=>{if(e.target.closest('button'))piep(420,.06,.08,'triangle');});
 
 function connect(){
-  // Nieuwe versie op de server? Dan laadt de pagina zichzelf opnieuw (ook als de iPad hem uit het geheugen terughaalt).
+  // Nieuwe versie op de server? Dan laadt de pagina zichzelf opnieuw (ook als de iPad of iPhone hem uit het geheugen terughaalt).
   const PAGINA_VERSIE='__VERSIE__';
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));

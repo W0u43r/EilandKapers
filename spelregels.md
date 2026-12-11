@@ -21,9 +21,9 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 ## Begin
 
 - Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 8).
-- *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad.
+- *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad of iPhone.
 - De eerste speler die meedoet, is de **spelleider**. Die kiest het niveau en het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
-- Tijdens het spel staan de knoppen van de spelleider achter één knop **Spelleider** op de iPad:
+- Tijdens het spel staan de knoppen van de spelleider achter één knop **Spelleider** op de iPad of iPhone:
   - muziek en geluidseffecten op de tv aan of uit;
   - de spelregels op de tv zetten en erdoor bladeren;
   - 5 rondes langer spelen (tot maximaal 60);
@@ -39,7 +39,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 ## Het bord
 
-26 vakjes in een ring rond vier eilanden. Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een houten steiger en een naambord. Op vrije vakjes staat de prijs, op gekochte vakjes de tol. Met de knop **Wie heeft welke vakjes?** op je iPad zie je een kaartje van het bord met per kapitein hoeveel vakjes hij bij elk eiland heeft.
+26 vakjes rond vier eilanden. De spelleider kiest in de lobby welk bord: een **speelbord op tafel** (standaard: een vierkant kartonnen bord met de vier speciale vakjes op de hoeken) of **eilanden op zee** (een ring van vlotten op het water). Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een houten steiger en een naambord. Op vrije vakjes staat de prijs, op gekochte vakjes de tol. Met de knop **Wie heeft welke vakjes?** op je iPad of iPhone zie je een kaartje van het bord met per kapitein hoeveel vakjes hij bij elk eiland heeft.
 
 | Eiland | Prijs | Tol | Met haven | Met fort |
 |---|---|---|---|---|
@@ -66,11 +66,11 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
 
 ## Zeeslag *(vanaf Stuurman)*
 
-1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad een plek op het schip: **voorkant**, **midden** of **achterkant**.
+1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad of iPhone een plek op het schip: **voorkant**, **midden** of **achterkant**.
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
    - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+2**.
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
-2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad (20 seconden, anders gooit het spel).
+2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
 3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** voor een Kanonskogel.
 4. **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
 5. De tv laat rustig zien hoe het optelt, wie er wint en wat er gebeurt.
@@ -100,7 +100,7 @@ Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 be
 ## Zeemijnen *(Kapitein)*
 
 - Een Zeemijn koop je op de markt (50 goud) of vind je in de schatkist.
-- Aan het begin van je beurt, voor je gooit, tik je op de kaart. Je iPad laat dan een kaartje van het bord zien. Tik op een van je **eigen vakjes**: daar ligt de mijn verstopt. Alleen jij ziet waar.
+- Aan het begin van je beurt, voor je gooit, tik je op de kaart. Je iPad of iPhone laat dan een kaartje van het bord zien. Tik op een van je **eigen vakjes**: daar ligt de mijn verstopt. Alleen jij ziet waar.
 - Landt een andere speler op dat vakje, dan ontploft de mijn: die verliest **1 bemanningslid en 30 goud**. Daarna is de mijn weg.
 - Wordt je vakje veroverd, dan verdwijnt de mijn die er lag.
 

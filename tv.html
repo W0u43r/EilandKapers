@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Het tv-scherm van Eilandkapers: het realistische 3D-bord over het hele scherm,
-   bestuurd door server.py. Spelers doen mee via de QR-code op hun iPad. */
+   bestuurd door server.py. Spelers doen mee via de QR-code op hun iPad of iPhone. */
 :root{color-scheme:light;--ink:#0f2f3a;--sun:#ffd23f;--deep:#0a5f82}
 *{box-sizing:border-box;min-width:0}
 html{font-size:calc(9px + .62vw)}
@@ -155,8 +155,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
     <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
     <div class="pls" id="pls"></div>
     <div class="msgbar" id="msg" aria-live="polite">Het bord wordt klaargezet…</div>
-    <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je iPad: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
-    <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Jullie hebben samen <b id="ksam" style="font-size:inherit">?</b> bemanning. Kies op je iPad hoeveel je stuurt.<br>Bemanning die je houdt, geeft aan het eind 1 ster per 2.</p><ul class="ll" id="kl"></ul></div>
+    <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je iPad of iPhone: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
+    <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Jullie hebben samen <b id="ksam" style="font-size:inherit">?</b> bemanning. Kies op je iPad of iPhone hoeveel je stuurt.<br>Bemanning die je houdt, geeft aan het eind 1 ster per 2.</p><ul class="ll" id="kl"></ul></div>
     <div class="mid" id="slag"><div class="slag"><div class="kant" id="sa"></div><div class="vs">tegen</div><div class="kant" id="sd"></div></div><ul class="sl-uit" id="sl-uit"></ul></div>
     <div class="mid" id="kaart"><div class="kaart"><i id="ki"></i><small>Schatkist</small><b id="kn"></b><span id="ku"></span></div></div>
     <div class="ban" id="ban"></div>
@@ -170,7 +170,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
       <p class="hint2" id="lh"></p>
     </div></div>
   </div></div>
-  <div class="ov" id="regels"><div class="panel rg"><div class="rg-kop"><span id="rg-nr"></span><h1 class="logo" id="rg-titel"></h1></div><div class="rg-tekst" id="rg-tekst"></div><p class="hint2" style="text-align:center">De spelleider bladert op de iPad.</p></div></div>
+  <div class="ov" id="regels"><div class="panel rg"><div class="rg-kop"><span id="rg-nr"></span><h1 class="logo" id="rg-titel"></h1></div><div class="rg-tekst" id="rg-tekst"></div><p class="hint2" style="text-align:center">De spelleider bladert op de iPad of iPhone.</p></div></div>
   <div class="ov" id="einde"><div class="panel">
     <h1 class="logo" id="e-kop">Eindstand</h1>
     <table class="telling" id="telling"></table>
@@ -264,6 +264,14 @@ const ISL=[
   {n:'Vulkaaneiland',x:4.2,z:-2.4,r:2.8,s:3.1,peak:3.2,volc:true,tint:[.9,.82,.6],snow:0,rock:1},
   {n:'IJseiland',x:5.9,z:3.2,r:2,s:5.7,peak:.9,tint:[1,1,1],snow:1,rock:0},
   {n:'Spookeiland',x:-4.7,z:-3.4,r:2.2,s:8.2,peak:1.1,tint:[.45,.5,.4],snow:0,rock:.3}];
+// Bord: 'tafel' = vierkant speelbord op een houten tafel (standaard), 'zee' = vakjes op het water.
+// De spelleider kiest in de lobby; de tv onthoudt het en laadt opnieuw als de keuze verandert.
+// Met tv?bord=zee of tv?bord=tafel kun je het ook vast zetten.
+const BORD_URL=new URLSearchParams(location.search).get('bord');
+const BORD=BORD_URL==='zee'?'zee':BORD_URL?'tafel':(localStorage.getItem('ek-bord')||'tafel');
+const VK=BORD==='tafel';
+const ISC=VK?.85:1;
+if(VK)for(const I of ISL){I.x*=.9;I.z*=.9;}
 function hAt(I,x,z){
   const a=Math.atan2(z,x);let d=Math.hypot(x,z)/I.r;d/=1+.12*Math.sin(3*a+I.s)+.07*Math.sin(5*a+2.1*I.s);
   const n=fbm(x*.9+I.s*10,z*.9);
@@ -294,7 +302,7 @@ for(const I of ISL){
   const size=I.r*2.8,geo=new THREE.PlaneGeometry(size,size,110,110);geo.rotateX(-Math.PI/2);
   const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,hAt(I,p.getX(i),p.getZ(i)));
   geo.computeVertexNormals();
-  const g=new THREE.Group();g.position.set(I.x,0,I.z);S.add(g);IG[I.n]=g;
+  const g=new THREE.Group();g.position.set(I.x,0,I.z);g.scale.setScalar(ISC);S.add(g);IG[I.n]=g;
   const m=new THREE.Mesh(geo,terrMat(I));m.receiveShadow=true;m.castShadow=true;g.add(m);
 }
 // Zachte schuimrand waar het eiland het water raakt, zodat de kustlijn niet hard en rafelig is.
@@ -310,7 +318,7 @@ for(const I of ISL){
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:FOAM,transparent:true,depthWrite:false,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
-  m.renderOrder=2;IG[I.n].add(m);foams.push(m);
+  m.renderOrder=2;IG[I.n].add(m);foams.push(m);m.visible=!VK;
 }
 const onI=(I,x,z)=>V(x,hAt(I,x,z),z);
 
@@ -356,7 +364,7 @@ function tower(par,p,col){
   const fp=onI(I,-.2,1.25);mk(new THREE.CylinderGeometry(.022,.022,1.1,8),M(0x4a3020),fp.x,fp.y+.55,fp.z,g);flag(g,0xff4b4b,fp.x+.02,fp.y+.95,fp.z,.42,.26);
   for(const [x,z,s] of [[1.7,.9,.18],[-1.9,1.1,.14]]){const q=onI(I,x,z);mk(new THREE.DodecahedronGeometry(s,1),stoneM,q.x,q.y+s*.3,q.z,g);}
 }
-const VTOP=V(4.2,hAt(ISL[1],0,0)+.05,-2.4);
+const VTOP=V(ISL[1].x,hAt(ISL[1],0,0)+.05,ISL[1].z);
 {const I=ISL[1],g=IG[I.n];
   const lavaM=new THREE.MeshStandardMaterial({color:L(0xff6a00),emissive:L(0xff5a00),emissiveIntensity:4,roughness:.4});
   mk(new THREE.CircleGeometry(.42,24).rotateX(-Math.PI/2),lavaM,0,VTOP.y+.02,0,g).castShadow=false;
@@ -409,6 +417,56 @@ const ANG=(()=>{const N=4000,a0=Math.PI/2,cum=[0];let L=0;
   const W=w.reduce((x,y)=>x+y,0),out=[];let acc=0,k=0;
   for(let i=0;i<NT;i++){const doel=acc/W*L;while(k<N&&cum[k+1]<doel)k++;out.push(a0+(k+(doel-cum[k])/Math.max(1e-6,cum[k+1]-cum[k]))/N*Math.PI*2);acc+=w[i];}
   return out;})();
+// Ligging per vakje: plek, draaiing van het vlot, vaarrichting van de boot en de normaal naar buiten.
+// Vierkant: hoeken 0 (linksonder), 6, 13 en 19; links en rechts 5 vakjes, boven en onder 6.
+const VW=2.5,VC=2.2,HX=3*VW+VC/2,HZ=2.5*VW+VC/2;
+const LAY=[];
+if(!VK)for(let i=0;i<NT;i++){const a=ANG[i],x=RX*Math.cos(a),z=RZ*Math.sin(a),r=Math.atan2(-RZ*Math.cos(a),-RX*Math.sin(a));
+  LAY.push({x,z,rot:r,koers:r,n:V(x/(RX*RX),0,z/(RZ*RZ)).normalize(),t:V(Math.cos(r),0,-Math.sin(r)),w:1.3,d:1.3});}
+else{const zij=[[0,-1],[1,0],[0,1],[-1,0]],hoek={0:[-HX,HZ,0],6:[-HX,-HZ,1],13:[HX,-HZ,2],19:[HX,HZ,3]};
+  const rotVan=([tx,tz])=>Math.atan2(-tz,tx);
+  for(let i=0;i<NT;i++){let x,z,t,k;
+    if(hoek[i]){const h=hoek[i],uit=zij[h[2]],in_=zij[(h[2]+3)%4];x=h[0];z=h[1];const d=[uit[0]+in_[0],uit[1]+in_[1]],l=Math.hypot(...d);
+      LAY.push({x,z,rot:rotVan(uit),koers:rotVan([d[0]/l,d[1]/l]),n:V(d[1]/l,0,-d[0]/l),t:V(d[0]/l,0,d[1]/l),w:VC-.1,d:VC-.1,hoek:true});continue;}
+    if(i<6){k=i-1;t=zij[0];x=-HX;z=HZ-VC/2-VW*(k+.5);}
+    else if(i<13){k=i-7;t=zij[1];x=-HX+VC/2+VW*(k+.5);z=-HZ;}
+    else if(i<19){k=i-14;t=zij[2];x=HX;z=-HZ+VC/2+VW*(k+.5);}
+    else{k=i-20;t=zij[3];x=HX-VC/2-VW*(k+.5);z=HZ;}
+    LAY.push({x,z,rot:rotVan(t),koers:rotVan(t),n:V(t[1],0,-t[0]),t:V(t[0],0,t[1]),w:VW-.1,d:VC-.1});}}
+// Tafelversie: een kartonnen speelbord op een houten tafel, zonder zee, lucht en meeuwen
+if(VK){
+  water.visible=false;sky.visible=false;
+  S.background=C(0x2b1e15);S.fog=new THREE.Fog(0x2b1e15,40,95);
+  hemi.color.set(0xfff0dc);hemi.groundColor.set(0x5a3f2a);
+  const tt=woodTex('#8a5630','#3a2110');tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(10,10);
+  const tafel=new THREE.Mesh(new THREE.PlaneGeometry(220,220).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tt,roughness:.6}));
+  tafel.position.y=-.16;tafel.receiveShadow=true;S.add(tafel);
+  const BW=2*HX+VC+1.3,BD=2*HZ+VC+1.3,PX=96;
+  const bt=canvasTex(Math.round(BW*PX),Math.round(BD*PX),(x,w,h)=>{
+    const X=v=>(v+BW/2)*PX,Z=v=>(v+BD/2)*PX;
+    x.fillStyle='#ead6ad';x.fillRect(0,0,w,h);
+    for(let k=0;k<9000;k++){x.fillStyle=`rgba(${120+Math.random()*60|0},${90+Math.random()*40|0},50,${Math.random()*.06})`;x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*6,2+Math.random()*6);}
+    const g=x.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,h*.8);g.addColorStop(0,'rgba(255,250,230,.25)');g.addColorStop(1,'rgba(120,70,20,.28)');x.fillStyle=g;x.fillRect(0,0,w,h);
+    // golflijntjes als op een oude zeekaart
+    x.strokeStyle='rgba(60,110,130,.28)';x.lineWidth=4;x.lineCap='round';
+    for(let k=0;k<70;k++){const cx=X(-HX+VC/2+.6+Math.random()*(2*HX-VC-1.2)),cz=Z(-HZ+VC/2+.6+Math.random()*(2*HZ-VC-1.2));
+      x.beginPath();for(let j=0;j<3;j++){x.moveTo(cx+j*26,cz);x.quadraticCurveTo(cx+j*26+13,cz-12,cx+j*26+26,cz);}x.stroke();}
+    // windroos
+    const rx=X(-1.6),rz=Z(4.9),R=1.0*PX;x.save();x.translate(rx,rz);
+    x.strokeStyle='rgba(90,50,20,.55)';x.lineWidth=4;x.beginPath();x.arc(0,0,R*.75,0,Math.PI*2);x.stroke();
+    for(let k=0;k<8;k++){const a=k*Math.PI/4,l=k%2?R*.55:R;x.fillStyle=k%2?'rgba(150,90,40,.6)':'rgba(120,40,25,.75)';
+      x.beginPath();x.moveTo(Math.cos(a)*l,Math.sin(a)*l);x.lineTo(Math.cos(a+Math.PI/2)*R*.12,Math.sin(a+Math.PI/2)*R*.12);x.lineTo(Math.cos(a-Math.PI/2)*R*.12,Math.sin(a-Math.PI/2)*R*.12);x.fill();}
+    x.fillStyle='rgba(110,40,25,.8)';x.font=`bold ${R*.35}px Georgia, serif`;x.textAlign='center';x.fillText('N',0,-R*1.08);x.restore();
+    // rand
+    x.lineWidth=PX*.32;x.strokeStyle='#7d2a1c';x.strokeRect(PX*.16,PX*.16,w-PX*.32,h-PX*.32);
+    x.lineWidth=PX*.05;x.strokeStyle='#d9a93a';x.strokeRect(PX*.42,PX*.42,w-PX*.84,h-PX*.84);
+    x.strokeRect(X(-HX+VC/2+.05),Z(-HZ+VC/2+.05),(2*HX-VC-.1)*PX,(2*HZ-VC-.1)*PX);
+  });
+  const randM=M(0x4a2414,{roughness:.8});
+  const bord=new THREE.Mesh(new THREE.BoxGeometry(BW,.14,BD),[randM,randM,new THREE.MeshStandardMaterial({map:bt,roughness:.85}),randM,randM,randM]);
+  bord.position.y=-.09;bord.receiveShadow=true;S.add(bord);
+}
+const kaartM=M(0xf6ead0,{roughness:.85});
 const OWN0={};
 const PC={rood:0xff4b4b,blauw:0x3f7cff,groen:0x2fc46a,geel:0xffc21a,roze:0xff5fae,turkoois:0x16c3b5,bruin:0x9a5b2e,zwart:0x2c2e36};
 const TOP={haven:0xffc93a,schat:0xf3e2b0,storm:0x8f93b8,markt:0x8fd16a,land:0xf1e4c4};
@@ -424,12 +482,12 @@ function addFlag(i,pop){
   if(pop){fg.scale.setScalar(.01);tween(600,p=>fg.scale.setScalar(Math.max(.01,back(p))));}
 }
 for(let i=0;i<NT;i++){
-  const a=ANG[i],x=RX*Math.cos(a),z=RZ*Math.sin(a);
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.atan2(-RZ*Math.cos(a),-RX*Math.sin(a));S.add(g);
+  const Ly=LAY[i],x=Ly.x,z=Ly.z;
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Ly.rot;S.add(g);
   const kind=KIND[i]||'land',owner=OWN0[i]||null;
-  mk(RoundedBoxGeometryOr(1.3,.22,1.3),raftM,0,0,0,g);
-  const topM=M(owner?PC[owner]:TOP[kind],{roughness:.55});mk(RoundedBoxGeometryOr(1.08,.07,1.08),topM,0,.12,0,g);
-  const t={g,x,z,kind,owner,topM,fg:null};tiles.push(t);
+  mk(VK?new THREE.BoxGeometry(Ly.w,.12,Ly.d):RoundedBoxGeometryOr(Ly.w,.22,Ly.d),VK?kaartM:raftM,0,VK?.05:0,0,g);
+  const topM=M(owner?PC[owner]:TOP[kind],{roughness:.55});mk(RoundedBoxGeometryOr(Ly.w-.22,.07,Ly.d-.22),topM,0,.12,0,g);
+  const t={g,x,z,kind,owner,topM,fg:null,koers:Ly.koers,w:Ly.w,d:Ly.d};tiles.push(t);
   if(kind==='haven'){const am=M(0x39424d,{metalness:.9,roughness:.35});const ring=mk(new THREE.TorusGeometry(.12,.035,10,20),am,0,.74,0,g);ring.rotation.y=Math.PI/2;mk(new THREE.CylinderGeometry(.035,.035,.5,10),am,0,.44,0,g);const arc=mk(new THREE.TorusGeometry(.22,.04,10,20,Math.PI),am,0,.34,0,g);arc.rotation.set(Math.PI,Math.PI/2,0);}
   if(kind==='schat'){const cm=new THREE.MeshStandardMaterial({map:WOODL,roughness:.8});mk(RoundedBoxGeometryOr(.44,.26,.32),cm,0,.29,0,g);const lid=mk(new THREE.CylinderGeometry(.16,.16,.44,16,1,false,0,Math.PI),cm,0,.42,0,g);lid.rotation.z=Math.PI/2;mk(new THREE.BoxGeometry(.06,.36,.34),goldM,0,.36,0,g);for(let k=0;k<5;k++)mk(new THREE.CylinderGeometry(.08,.08,.025,16),goldM,(rnd()-.5)*.6,.18,(rnd()-.5)*.5+.25,g);}
   if(kind==='storm'){const cM=M(0x6d7390,{roughness:1});for(const [cx,cy,r] of [[-.15,.95,.2],[.1,1,.24],[.3,.93,.17]])mk(new THREE.SphereGeometry(r,16,12),cM,cx,cy,0,g);const b=mk(new THREE.ConeGeometry(.07,.42,6),new THREE.MeshStandardMaterial({color:L(0xffe14a),emissive:L(0xffc800),emissiveIntensity:3}),.05,.58,0,g);b.rotation.z=Math.PI;}
@@ -448,7 +506,7 @@ function tekstBord(tekst,rand,bg,fg,breed){const k=[tekst,rand,bg,fg].join('|');
 function zetBord(par,tex,y,sc){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,fog:false,depthTest:false}));const a=tex.image.width/tex.image.height;sp.scale.set(sc*a,sc,1);sp.position.set(0,y,0);sp.renderOrder=5;par.add(sp);return sp;}
 const SPECBORD={haven:['Thuishaven +100','#ffb21f',1.0,.4,520],schat:['Schatkist','#b07a00',1.1,.34],storm:['Storm','#5b6286',1.4,.34],markt:['Markt','#3c9a3c',1.05,.34]};
 tiles.forEach(t=>{const b=SPECBORD[t.kind];if(b)zetBord(t.g,tekstBord(b[0],b[1],null,null,b[4]),b[2]+(t.kind==='haven'?.45:0),b[3]);});
-tiles[0].g.scale.setScalar(1.3);
+if(!VK)tiles[0].g.scale.setScalar(1.3);
 
 // ships
 function ship(col){
@@ -498,7 +556,7 @@ let krActive=0,krBusy=false;
 const gullM=M(0xf4f4f0,{roughness:.6}),gullW=M(0xdedcd6,{roughness:.6,side:THREE.DoubleSide});
 for(let k=0;k<3;k++){const g=new THREE.Group();const b=mk(new THREE.SphereGeometry(.09,12,8),gullM,0,0,0,g);b.scale.set(1.8,1,1);
   const wl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.42),gullW),wr=wl.clone();wl.position.z=.21;wr.position.z=-.21;wl.rotation.x=-Math.PI/2;wr.rotation.x=-Math.PI/2;g.add(wl);g.add(wr);
-  g.userData={r:7+k*1.6,h:5+k*.7,sp:.18+k*.05,ph:k*2.1,wl,wr};S.add(g);gulls.push(g);}
+  g.userData={r:7+k*1.6,h:5+k*.7,sp:.18+k*.05,ph:k*2.1,wl,wr};S.add(g);gulls.push(g);g.visible=!VK;}
 
 // dice
 function faceTex(n){return canvasTex(256,256,(x,w,h)=>{x.fillStyle='#fbf6ea';x.fillRect(0,0,w,h);const g=x.createRadialGradient(128,128,60,128,128,180);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(120,90,40,.25)');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#1d2430';for(const i of PIPS[n]){x.beginPath();x.arc(56+(i%3)*72,56+Math.floor(i/3)*72,22,0,Math.PI*2);x.fill();}});}
@@ -516,7 +574,7 @@ async function rollDie(n){
 // effects
 const coinG=new THREE.CylinderGeometry(.13,.13,.035,20);
 function burst(pos,n){for(let k=0;k<n;k++){const m=new THREE.Mesh(coinG,goldM);m.position.copy(pos);m.castShadow=true;S.add(m);coins.push({m,v:V((rnd()-.5)*3,4+rnd()*2.5,(rnd()-.5)*3),s:V(rnd()*8,rnd()*8,0),life:1.3});}}
-function splash(pos){const m=new THREE.Mesh(new THREE.TorusGeometry(.4,.04,8,40).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));m.position.copy(pos);m.position.y=.05;S.add(m);tween(700,p=>{m.scale.setScalar(1+p*2.2);m.material.opacity=.7*(1-p);}).then(()=>S.remove(m));}
+function splash(pos){if(VK)return;const m=new THREE.Mesh(new THREE.TorusGeometry(.4,.04,8,40).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));m.position.copy(pos);m.position.y=.05;S.add(m);tween(700,p=>{m.scale.setScalar(1+p*2.2);m.material.opacity=.7*(1-p);}).then(()=>S.remove(m));}
 function puff(pos,col,n,size){const ps=[];for(let k=0;k<n;k++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:SMOKE,color:L(col),transparent:true,depthWrite:false,opacity:.9}));m.position.copy(pos).add(V((rnd()-.5)*.6,(rnd()-.5)*.4,(rnd()-.5)*.6));m.userData.d=V((rnd()-.5)*1.4,.6+rnd(),(rnd()-.5)*1.4);S.add(m);ps.push(m);}
   return tween(1000,p=>{for(const m of ps){m.scale.setScalar(size*(.6+p*2));m.material.opacity=.9*(1-p);m.position.addScaledVector(m.userData.d,.012);}}).then(()=>ps.forEach(m=>S.remove(m)));}
 function ball(a,b){const m=mk(new THREE.SphereGeometry(.12,16,12),M(0x1a1a1a,{metalness:.7,roughness:.4}),0,0,0,S);puff(a,0xffffff,5,.4);
@@ -566,14 +624,14 @@ function setTime(name,ms){
     cur.el=fr.el+(to.el-fr.el)*e;cur.tu=fr.tu+(to.tu-fr.tu)*e;cur.ra=fr.ra+(to.ra-fr.ra)*e;cur.mie=fr.mie+(to.mie-fr.mie)*e;cur.ex=fr.ex+(to.ex-fr.ex)*e;
     lan=frLan+(to.lan-frLan)*e;
     sun.color.copy(fs).lerp(C(to.sun),e);hemi.color.copy(fhs).lerp(C(to.hs),e);hemi.groundColor.copy(fhg).lerp(C(to.hg),e);
-    if(!krActive)water.material.uniforms.waterColor.value.copy(fw).lerp(C(to.wa),e);S.fog.color.copy(ff).lerp(C(to.fog),e);
+    if(!krActive)water.material.uniforms.waterColor.value.copy(fw).lerp(C(to.wa),e);if(!VK)S.fog.color.copy(ff).lerp(C(to.fog),e);
     applySky();}).then(regenEnv);
 }
 
 // camera
-const HOME=V(.3,0,.4);let userAz=0,el=.82,dist=23,distGoal=23,shake=0;const tgt=HOME.clone(),tgtGoal=HOME.clone();
+const HOME=VK?V(1.3,0,.9):V(.3,0,.4),HDIST=VK?27:23;let userAz=0,el=.82,dist=HDIST,distGoal=HDIST,shake=0;const tgt=HOME.clone(),tgtGoal=HOME.clone();
 const focus=(v,d)=>{tgtGoal.copy(v);tgtGoal.y=0;distGoal=d;};
-const home=()=>focus(HOME,23);
+const home=()=>focus(HOME,HDIST);
 let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,az:userAz};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
 cv.addEventListener('pointermove',e=>{if(drag)userAz=drag.az-(e.clientX-drag.x)*.006;});
@@ -584,7 +642,7 @@ const lbls=ISL.map(s=>{const e=document.createElement('span');e.className='lbl';
 
 // ---------- geluid: alles gemaakt met de Web Audio API, zonder geluidsbestanden ----------
 const AC=window.AudioContext||window.webkitAudioContext;
-// muziek en effecten (met zee-geruis) apart aan/uit; de eerste iPad regelt dit via de server
+// muziek en effecten (met zee-geruis) apart aan/uit; de eerste iPad of iPhone regelt dit via de server
 const au={ctx:null,muziekAan:true,effectenAan:true};
 const now=()=>au.ctx.currentTime+.01;
 function audioInit(){
@@ -711,7 +769,7 @@ function pasToe(){
   if(au.ctx){const t=au.ctx.currentTime;for(const [g,v] of [[au.sfx,au.effectenAan?.8:0],[au.amb,au.effectenAan?.22:0]]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+.4);}muziekVolume(muzStil?0:.2,400);}
   geluidKnop();
 }
-// de instelling van de eerste iPad (via de server) volgen, alleen als die verandert
+// de instelling van de eerste iPad of iPhone (via de server) volgen, alleen als die verandert
 let serverGeluid=null;
 function volgGeluid(g){if(!g)return;const k=JSON.stringify(g);if(k===serverGeluid)return;serverGeluid=k;au.muziekAan=!!g.muziek;au.effectenAan=!!g.effecten;pasToe();}
 function geluidKnop(){
@@ -752,16 +810,20 @@ const eilVan=i=>{for(const n in GROEP)if(i>=GROEP[n][0]&&i<=GROEP[n][1])return n
 const ellP=(a,r)=>{const x=RX*Math.cos(a),z=RZ*Math.sin(a),n=V(Math.cos(a)/RX,0,Math.sin(a)/RZ).normalize();return V(x+n.x*r,0,z+n.z*r);};
 // Gekleurde zone in het water onder elk groepje, en een houten steiger naar het eiland.
 for(const [n,[i0,i1]] of Object.entries(GROEP)){
-  const a0=ANG[i0]-.07,a1=ANG[i1]+.07,K=40,pos=[],idx=[];
-  for(let k=0;k<=K;k++){const a=a0+(a1-a0)*k/K;for(const r of [-1.05,1.05]){const q=ellP(a,r);pos.push(q.x,.03,q.z);}if(k){const b=2*k;idx.push(b-2,b-1,b,b-1,b+1,b);}}
+  const pos=[],idx=[];
+  if(VK){const A=LAY[i0],B=LAY[i1],r=VC/2+.15;
+    for(const [P,s] of [[A,-VW/2],[B,VW/2]]){for(const rr of [-r,r])pos.push(P.x+P.t.x*s+P.n.x*rr,.03,P.z+P.t.z*s+P.n.z*rr);}
+    idx.push(0,1,2,1,3,2);}
+  else{const a0=ANG[i0]-.07,a1=ANG[i1]+.07,K=40;
+  for(let k=0;k<=K;k++){const a=a0+(a1-a0)*k/K;for(const r of [-1.05,1.05]){const q=ellP(a,r);pos.push(q.x,.03,q.z);}if(k){const b=2*k;idx.push(b-2,b-1,b,b-1,b+1,b);}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
   const zm=new THREE.MeshBasicMaterial({color:L(EIL[n].col),transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
   const zone=new THREE.Mesh(g,zm);zone.renderOrder=1;S.add(zone);
-  const mid=tiles[(i0+i1)>>1],isl=ISL.find(x=>x.n===n),van=V(mid.x,0,mid.z),naar=V(isl.x,0,isl.z),dir=naar.clone().sub(van),len=Math.max(.5,dir.length()-isl.r*.75-.6);dir.normalize();
-  const pier=new THREE.Group();pier.position.copy(van).addScaledVector(dir,.6+len/2);pier.rotation.y=Math.atan2(-dir.z,dir.x);S.add(pier);
+  const mid=tiles[(i0+i1)>>1],isl=ISL.find(x=>x.n===n),van=V(mid.x,0,mid.z),naar=V(isl.x,0,isl.z),dir=naar.clone().sub(van),len=Math.max(.5,dir.length()-isl.r*ISC*.75-(VK?1.1:.6));dir.normalize();
+  const pier=new THREE.Group();pier.position.copy(van).addScaledVector(dir,(VK?1.1:.6)+len/2);pier.rotation.y=Math.atan2(-dir.z,dir.x);S.add(pier);
   mk(new THREE.BoxGeometry(len,.07,.5),pierM,0,.2,0,pier);
   for(let k=0;k<=Math.floor(len/.8);k++)for(const sz of [-.22,.22])mk(new THREE.CylinderGeometry(.04,.04,.45,8),barM,-len/2+.1+k*.8,.02,sz,pier);
-  const l=lbls.find(x=>x.e.textContent===n);if(l)l.p=van.clone().addScaledVector(dir,.6+len*.55).setY(.75);
+  const l=lbls.find(x=>x.e.textContent===n);if(l)l.p=van.clone().addScaledVector(dir,(VK?1.1:.6)+len*.55).setY(.75);
 }
 const bordTex={};
 for(const [n,e] of Object.entries(EIL))bordTex[n]=canvasTex(256,144,(x,w,h)=>{
@@ -774,7 +836,8 @@ for(const [n,e] of Object.entries(EIL))bordTex[n]=canvasTex(256,144,(x,w,h)=>{
 });
 tiles.forEach((t,i)=>{
   const n=eilVan(i);if(!n)return;t.eiland=n;
-  mk(RoundedBoxGeometryOr(1.26,.06,1.26),M(EIL[n].col,{roughness:.5}),0,.1,0,t.g);
+  mk(RoundedBoxGeometryOr(t.w-.04,.06,t.d-.04),M(EIL[n].col,{roughness:.5}),0,.1,0,t.g);
+  if(VK)mk(RoundedBoxGeometryOr(t.w-.22,.1,.5),M(EIL[n].col,{roughness:.5}),0,.17,t.d/2-.11-.25,t.g);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bordTex[n],transparent:true,fog:false}));
   sp.scale.set(.56,.315,1);sp.position.set(0,.42,0);sp.renderOrder=3;t.g.add(sp);t.bord=sp;
 });
@@ -819,10 +882,10 @@ function setTile(i,owner,niveau,anim){
 
 // schepen
 const ships={};
-const nrm=i=>{const t=tiles[i];return V(t.x/(RX*RX),0,t.z/(RZ*RZ)).normalize();};
+const nrm=i=>LAY[i].n.clone();
 const lanePos=(i,lane)=>tilePos(i).addScaledVector(nrm(i),lane);
 const shipPos=pid=>ships[pid]?ships[pid].o.position.clone():V(RAFT.x,.2,RAFT.z);
-function place(s){s.o.position.copy(lanePos(s.idx,s.lane));s.o.rotation.y=tiles[s.idx].g.rotation.y;}
+function place(s){s.o.position.copy(lanePos(s.idx,s.lane));s.o.rotation.y=tiles[s.idx].koers;}
 function syncShips(sp){
   for(const pid in ships)if(!sp.find(p=>p.pid===pid)){S.remove(ships[pid].o);delete ships[pid];}
   const n=sp.length;
@@ -837,7 +900,7 @@ function syncShips(sp){
 async function move(pid,van,n){
   const s=ships[pid];if(!s)return;s.moving=true;s.idx=van;place(s);focus(tilePos(van),15);await wait(150);
   for(let k=0;k<n;k++){
-    const from=s.idx,to=(from+1)%NT,a=lanePos(from,s.lane),b=lanePos(to,s.lane),o=s.o,h0=o.rotation.y,h1=tiles[to].g.rotation.y;
+    const from=s.idx,to=(from+1)%NT,a=lanePos(from,s.lane),b=lanePos(to,s.lane),o=s.o,h0=o.rotation.y,h1=tiles[to].koers;
     focus(b,15);
     await tween(260,q=>{o.position.lerpVectors(a,b,q);o.position.y=.12+Math.sin(Math.PI*q)*.6;o.rotation.y=h0+angD(h0,h1)*q;});
     splash(b);speel('stap');s.idx=to;
@@ -899,19 +962,19 @@ function renderLobby(s){
   const li=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</li>`);
   for(let k=s.spelers.length;k<6;k++)li.push('<li class="leeg">vrije plek</li>');
   $('ll').innerHTML=li.join('');
-  $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de iPad.`;
+  $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de iPad of iPhone.`;
 }
 // Spelregels op de tv, per niveau (1 Scheepsmaatje, 2 Stuurman, 3 Kapitein).
 // Het aantal pagina's moet overeenkomen met REGELS_PAGINAS in server.py.
 const EILANDTABEL=`<table><tr><th>Eiland</th><th>Prijs</th><th>Tol</th><th>Met haven</th><th>Met fort</th></tr><tr><td><span class="dot" style="background:#3fb34f"></span>Palmeiland</td><td>60</td><td>20</td><td>40</td><td>60</td></tr><tr><td><span class="dot" style="background:#8e5bd6"></span>Spookeiland</td><td>80</td><td>30</td><td>60</td><td>90</td></tr><tr><td><span class="dot" style="background:#ff6a2b"></span>Vulkaaneiland</td><td>100</td><td>40</td><td>80</td><td>120</td></tr><tr><td><span class="dot" style="background:#4fc3ee"></span>IJseiland</td><td>120</td><td>50</td><td>100</td><td>150</td></tr></table>`;
 function regelsVoor(n){
-  const doel=['Het doel',`<ul><li>Jullie zijn piratenkapiteins. Verzamel de meeste <b>sterren</b> voor de laatste ronde voorbij is.</li><li>Iedereen begint in de <b>Thuishaven</b> met <b>300 goud</b>${n>=2?' en <b>4 bemanningsleden</b>':''}.</li>${n>=2?'<li><b>Bemanning</b> heb je nodig om aan te vallen. Heb je meer bemanning dan je tegenstander, dan krijg je <b>+1</b> in de zeeslag. Aan het eind is elke 2 bemanning <b>1 ster</b> waard.</li><li>Iedereen heeft <b>2 geheime missies</b> op de eigen iPad.</li>':''}<li>Niemand valt af: ook zonder goud speel je gewoon door.</li></ul>`];
-  const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je iPad en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
+  const doel=['Het doel',`<ul><li>Jullie zijn piratenkapiteins. Verzamel de meeste <b>sterren</b> voor de laatste ronde voorbij is.</li><li>Iedereen begint in de <b>Thuishaven</b> met <b>300 goud</b>${n>=2?' en <b>4 bemanningsleden</b>':''}.</li>${n>=2?'<li><b>Bemanning</b> heb je nodig om aan te vallen. Heb je meer bemanning dan je tegenstander, dan krijg je <b>+1</b> in de zeeslag. Aan het eind is elke 2 bemanning <b>1 ster</b> waard.</li><li>Iedereen heeft <b>2 geheime missies</b> op de eigen iPad of iPhone.</li>':''}<li>Niemand valt af: ook zonder goud speel je gewoon door.</li></ul>`];
+  const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je iPad of iPhone en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
   const markt=n>=3?'koop matrozen, een Kanonskogel of een Zeemijn':n>=2?'koop matrozen of een Kanonskogel':'koop een Gunstige wind';
   const eil=['De eilanden',`${EILANDTABEL}<ul><li>Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een steiger ernaartoe.</li><li><b>Schatkist</b> (3 keer): trek een kaart. <b>Storm</b>: ${n>=2?'betaal 40 goud of verlies 1 matroos':'betaal 40 goud'}. <b>Markt</b>: ${markt}.</li>${n>=2?'<li>Heb je 3 vakjes bij één eiland? Dan ben je <b>Eilandheer</b>: dubbele tol en +2 sterren.</li>':''}</ul>`];
-  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je iPad: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: de aanvaller krijgt +2.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je iPad. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort, <b>+1</b> voor een Kanonskogel.</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
+  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je iPad of iPhone: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: de aanvaller krijgt +2.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je iPad of iPhone. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort, <b>+1</b> voor een Kanonskogel.</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
   const plunder=['Plunderen en veroveren',`<ul><li>Eerste keer winnen: je <b>plundert</b> en pakt goud. Er komt een <b>doodskop</b> in jouw kleur op het vakje.</li><li>Win je <b>later nog een keer</b> op dat vakje (bij een volgende beurt)? Dan <b>verover</b> je het!</li><li>Verlies je: 1 bemanningslid kwijt en je betaalt toch de tol.</li><li>Een vakje dat net is aangevallen, krijgt een <b>schild</b> tot de volgende beurt van de eigenaar.</li>${n>=3?'<li>Versla je de <b>koploper</b>, dan krijg je +1 ster extra.</li>':''}</ul>`];
-  const kaarten=[n>=3?'Kaarten en zeemijnen':'De schatkist',`<ul><li>In de schatkist vind je goud${n>=2?', een matroos':''}, een ster of juist een lek in je schip.</li><li><b>Gunstige wind</b>: bewaar hem en kies later zelf wat je gooit.</li>${n>=2?'<li><b>Kanonskogel</b>: +1 in je volgende zeeslag.</li>':''}${n>=3?'<li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje (tik het aan op de kaart op je iPad). Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li>':''}</ul>`];
+  const kaarten=[n>=3?'Kaarten en zeemijnen':'De schatkist',`<ul><li>In de schatkist vind je goud${n>=2?', een matroos':''}, een ster of juist een lek in je schip.</li><li><b>Gunstige wind</b>: bewaar hem en kies later zelf wat je gooit.</li>${n>=2?'<li><b>Kanonskogel</b>: +1 in je volgende zeeslag.</li>':''}${n>=3?'<li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje (tik het aan op de kaart op je iPad of iPhone). Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li>':''}</ul>`];
   const sterren=[n>=2?'Sterren tellen':'Wie wint er?',`<ul><li><b>1 ster</b> per vakje dat van jou is.</li>${n>=2?'<li>+1 voor een haven, +2 voor een fort.</li><li><b>+2</b> per eiland waar je Eilandheer bent.</li><li><b>+2</b> per gehaalde geheime missie.</li><li><b>1 ster per 2 bemanning</b> die je aan het eind nog hebt.</li>':''}<li>Losse sterren uit de schatkist${n>=3?' en de koploper-premie':''}.</li>${n>=2?'':'<li>Na de laatste ronde krijgt wie het meeste goud heeft nog <b>+2 sterren</b>.</li><li><b>De meeste sterren wint!</b> Gelijk? Dan wint wie het meeste goud heeft.</li>'}</ul>`];
   const kraken=['De kraken-finale',`<ul><li>Na de laatste ronde komt de <b>kraken</b>! Hij is ongeveer zo sterk als 6 van elke 10 matrozen die jullie samen hebben.</li><li>Iedereen kiest in het geheim hoeveel bemanning hij stuurt. Wie je stuurt, ben je kwijt.</li><li>Samen sterk genoeg: wie meedeed <b>+1 ster</b>, wie het meest stuurde nog <b>+2</b>.</li><li>Wint de kraken, dan steelt hij van iedereen 50 goud.</li><li>Dus: help je mee, of houd je je matrozen voor je eigen sterren?</li></ul>`];
   return n>=2?[doel,beurt,eil,slag,plunder,kaarten,sterren,kraken]:[doel,beurt,eil,kaarten,sterren];
@@ -961,7 +1024,7 @@ function renderEinde(s){
   const metTelling=!!(s.uitslag[0]&&s.uitslag[0].detail);
   $('e-kop').textContent='Eindstand';$('uit').hidden=metTelling;$('telling').innerHTML=metTelling?tellingHTML(s,(s.rijen||[]).length):'';$('e-uitleg').textContent=metTelling?winUitleg(s):'';
   $('uit').innerHTML=s.uitslag.map((u,k)=>{const p=P(s,u.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="fl"></span><b>${esc(p.naam)}</b><span class="sc"><span>${STAR}${u.sterren}</span><span>${COIN}${u.goud}</span></span></li>`;}).join('');
-  $('eh').textContent=`${s.spelers[0].naam} kan op de iPad een nieuw spel starten.`;
+  $('eh').textContent=`${s.spelers[0].naam} kan op de iPad of iPhone een nieuw spel starten.`;
 }
 function apply(s){
   state=s;volgGeluid(s.geluid);
@@ -995,7 +1058,7 @@ function slagOpen(s,a,d,vakje){
   const key=a+'|'+d+'|'+vakje;if(slagUI&&slagUI.key===key)return slagUI;
   slagUI={key,a,d,worp:{},plekA:null,plekD:null,raad:null};
   const A=P(s,a),D=P(s,d);
-  const kant=(p,rol)=>`<span class="rol">${rol}</span><b style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</b><span class="plek"></span><div class="dob"><em>?</em></div><ul class="plus"></ul><div class="tot"></div><span class="wacht">Gooi op je iPad</span>`;
+  const kant=(p,rol)=>`<span class="rol">${rol}</span><b style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</b><span class="plek"></span><div class="dob"><em>?</em></div><ul class="plus"></ul><div class="tot"></div><span class="wacht">Gooi op je iPad of iPhone</span>`;
   $('sa').innerHTML=kant(A,'Aanvaller');$('sd').innerHTML=kant(D,'Verdediger');$('sa').className=$('sd').className='kant';
   $('sl-uit').innerHTML='';$('sl-uit').classList.remove('on');$('slag').classList.add('on');
   return slagUI;
@@ -1003,7 +1066,7 @@ function slagOpen(s,a,d,vakje){
 function slagPlek(){const u=slagUI;if(!u||!u.plekA)return;
   const tag=(el,txt,w)=>{el.querySelector('.plek').innerHTML=`<span class="tac ${w?'wint':'verliest'}">${txt}</span>`;};
   tag($('sa'),'valt aan: '+PLEK[u.plekA],u.raad==='a');tag($('sd'),'verdedigt: '+PLEK[u.plekD],u.raad==='d');}
-function slagDob(kant,n){const el=$(kant).querySelector('.dob');el.classList.remove('rolt');el.innerHTML=n?dieHTML(n):'<em>?</em>';$(kant).querySelector('.wacht').textContent=n?'':'Gooi op je iPad';}
+function slagDob(kant,n){const el=$(kant).querySelector('.dob');el.classList.remove('rolt');el.innerHTML=n?dieHTML(n):'<em>?</em>';$(kant).querySelector('.wacht').textContent=n?'':'Gooi op je iPad of iPhone';}
 async function slagRol(kant,n){const el=$(kant).querySelector('.dob');$(kant).querySelector('.wacht').textContent='';el.classList.add('rolt');
   for(let k=0;k<8;k++){el.innerHTML=dieHTML(1+Math.floor(rnd()*6));await wait(70);}slagDob(kant,n);}
 function renderSlag(s){
@@ -1054,14 +1117,14 @@ async function handle(e,s){
     const ip=V(isl.x,hAt(isl,0,0)*.5+1,isl.z);if(isl.n==='Vulkaaneiland'){const q=onI(isl,1.5,1.2);ip.set(isl.x+q.x,q.y+1.6,isl.z+q.z);}
     focus(V((pos.x+ip.x)/2,0,(pos.z+ip.z)/2),13);banner('Zeeslag!',null,true);msg(`${A.naam} valt ${D.naam} aan!`);
     speel('kanon');await ball(V(sp.x,.8,sp.z),ip);speel('kanon');ball(ip,V(sp.x,.8,sp.z));await wait(300);
-    if(e.raden)msg(`${A.naam} valt ${D.naam} aan! Kies allebei in het geheim een plek op je iPad.`);
-    else{slagOpen(s,e.aanvaller,e.verdediger,e.vakje);msg(`${A.naam} valt ${D.naam} aan! Gooi allebei op je iPad.`);}
+    if(e.raden)msg(`${A.naam} valt ${D.naam} aan! Kies allebei in het geheim een plek op je iPad of iPhone.`);
+    else{slagOpen(s,e.aanvaller,e.verdediger,e.vakje);msg(`${A.naam} valt ${D.naam} aan! Gooi allebei op je iPad of iPhone.`);}
     break;}
   case 'raden':{const A=P(s,e.aanvaller),D=P(s,e.verdediger);$('tp').classList.remove('on');
     const u=slagOpen(s,e.aanvaller,e.verdediger,(s.slag||{}).vakje);u.plekA=e.a_plek;u.plekD=e.d_plek;u.raad=e.winnaar;slagPlek();
     msg(e.winnaar==='d'?`${D.naam} raadt het goed: de aanval komt aan de ${PLEK[e.a_plek].toLowerCase()}! ${D.naam} krijgt +2.`
       :`${A.naam} valt aan de ${PLEK[e.a_plek].toLowerCase()} aan, maar ${D.naam} verdedigt de ${PLEK[e.d_plek].toLowerCase()}. ${A.naam} krijgt +2.`);
-    speel('koop');await wait(2200);msg('Gooi nu allebei op je iPad!');break;}
+    speel('koop');await wait(2200);msg('Gooi nu allebei op je iPad of iPhone!');break;}
   case 'slagworp':{const u=slagUI;if(!u)break;const kant=e.pid===u.a?'sa':'sd';u.worp[e.pid]=e.n;speel('worp');await slagRol(kant,e.n);msg(`${P(s,e.pid).naam} gooit ${e.n}.`);await wait(400);break;}
   case 'mijn':{const p=P(s,e.pid),pos=tilePos(e.vakje),sp=shipPos(e.pid);focus(pos,12);
     speel('kanon');setTimeout(()=>speel('kanon'),150);speel('storm');shake=1.8;
@@ -1077,7 +1140,7 @@ async function handle(e,s){
   case 'storm':{const pos=tilePos(e.vakje);speel('storm');shake=1.3;puff(V(pos.x,1.2,pos.z),0x4d5370,9,.8);banner('Storm!','#2a3050');msg(`${P(s,e.pid).naam} ${e.tekst}.`);float(e.tekst.includes('bemanning')?'-1 bemanning':'-40',shipPos(e.pid),true);await wait(1200);break;}
   case 'markt':{speel('munt',4);msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(700);break;}
   case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+2 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft een geheime missie gehaald: ${e.tekst||''}. +2 sterren!`);await wait(1400);break;}
-  case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.');await krakenUp();break;}
+  case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad of iPhone hoeveel bemanning je stuurt.');await krakenUp();break;}
   case 'krakenuitslag':{
     $('kp').classList.remove('on');
     if(e.gewonnen){speel('fanfare');banner('Kraken verslagen!','#1d6a3a');burst(V(.4,1.5,-.9),24);shake=1;msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken vlucht! Wie meedeed +1 ster, wie het meest stuurde nog +2. De matrozen die meevochten, zijn op.`);}
@@ -1106,6 +1169,7 @@ function connect(){
   es.onerror=()=>{if(++fails>1)$('conn').classList.add('on');};
   es.onmessage=ev=>{const d=JSON.parse(ev.data);
     if(d.staat&&d.staat.versie&&d.staat.versie.tv!==TV_VERSIE&&!TV_VERSIE.startsWith('__')){es.close();location.reload();return;}
+    if(d.staat&&d.staat.bord&&!BORD_URL&&d.staat.bord!==BORD){localStorage.setItem('ek-bord',d.staat.bord);es.close();location.reload();return;}
     if(d.staat)renderRegels(d.staat);
     if(d.begin){epoch++;Q.length=0;state=state||d.staat;timeGoal=timeFor(d.staat);setTime(timeGoal,10);apply(d.staat);return;}
     Q.push(d);pump();};
@@ -1159,11 +1223,11 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,now=performance.now();
   for(let i=tw.length-1;i>=0;i--){const w=tw[i],p=Math.min(1,(now-w.t0)/w.ms);w.fn(p);if(p>=1){tw.splice(i,1);w.res();}}
   water.material.uniforms.time.value+=dt*.45;
-  for(let i=0;i<NT;i++){const g=tiles[i].g;g.position.y=.04*Math.sin(t*1.4+i);g.rotation.z=.02*Math.sin(t*1.1+i*1.7);}
+  if(!VK)for(let i=0;i<NT;i++){const g=tiles[i].g;g.position.y=.04*Math.sin(t*1.4+i);g.rotation.z=.02*Math.sin(t*1.1+i*1.7);}
   if(state&&state.fase==='lobby'&&!drag)userAz+=dt*.05;
-  for(const k in ships){const s=ships[k].o.userData;s.g.position.y=.05*Math.sin(t*1.8+s.ph);s.g.rotation.x=.06*Math.sin(t*1.5+s.ph);s.g.rotation.z=.025*Math.sin(t*1.2+s.ph);}
+  if(!VK)for(const k in ships){const s=ships[k].o.userData;s.g.position.y=.05*Math.sin(t*1.8+s.ph);s.g.rotation.x=.06*Math.sin(t*1.5+s.ph);s.g.rotation.z=.025*Math.sin(t*1.2+s.ph);}
   for(const f of flags){const q=f.m.geometry.attributes.position;for(let j=0;j<q.count;j++){const x=f.base[j*3];q.setZ(j,f.base[j*3+2]+.06*Math.sin(x*10-t*6+f.ph)*(x/f.w)*1.5);}q.needsUpdate=true;f.m.geometry.computeVertexNormals();}
-  for(const s of smoke){const q=(t*.12+s.userData.ph)%1;s.position.set(VTOP.x+q*1.2,VTOP.y+.3+q*3.4,VTOP.z-q*.5);s.scale.setScalar(.5+q*2.2);s.material.opacity=.6*Math.sin(Math.PI*Math.min(1,q*1.2));}
+  for(const s of smoke){const q=(t*.12+s.userData.ph)%1;s.position.set(VTOP.x+q*1.2,(VTOP.y+.3)*ISC+q*3.4,VTOP.z-q*.5);s.scale.setScalar(.5+q*2.2);s.material.opacity=.6*Math.sin(Math.PI*Math.min(1,q*1.2));}
   foams.forEach((m,k)=>{m.material.opacity=.75+.25*Math.sin(t*1.3+k*1.7);const sc=1+.012*Math.sin(t*1.3+k*1.7);m.scale.set(sc,1,sc);});
   beurtFrame(t);
   ghost.position.y=ghost.userData.base+.15*Math.sin(t*1.8);ghost.rotation.y=Math.sin(t*.7)*.5;
