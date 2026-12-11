@@ -288,13 +288,22 @@ function render(){
   clearTimeout(timer);if(wacht)timer=setTimeout(render,Math.max(100,(S.bezigTot-.25-(Date.now()/1000+skew))*1000+50));
 }
 
+// geluidjes op de iPad: iPadOS laat pas geluid toe na een tik, dus we ontgrendelen bij de eerste tik
+const AC=window.AudioContext||window.webkitAudioContext;let ac=null;
+function ontgrendel(){if(!AC)return;if(!ac)ac=new AC();if(ac.state!=='running')ac.resume();}
+addEventListener('touchend',ontgrendel,{passive:true});addEventListener('click',ontgrendel);
+function piep(f,dur,vol,type,t0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+(t0||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.05);}
+const jouwBeurt=()=>{piep(660,.25,.22);piep(880,.25,.22,'sine',.12);piep(1320,.45,.18,'sine',.24);};
+const tik=()=>{for(let i=0;i<8;i++)piep(500+Math.random()*700,.04,.12,'triangle',i*.07);};
+document.addEventListener('click',e=>{if(e.target.closest('button'))piep(420,.06,.08,'triangle');});
+
 function connect(){
   const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));
   es.onopen=()=>{$('conn').textContent='';};
   es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
   es.onmessage=ev=>{
     const d=JSON.parse(ev.data);S=d.staat;skew=S.nu-Date.now()/1000;
-    for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid)spin(e.n);if(e.type==='beurt'&&e.pid===pid&&navigator.vibrate)navigator.vibrate(200);}
+    for(const e of d.events){if(e.seq<=lastSeq)continue;lastSeq=e.seq;if(e.type==='worp'&&e.pid===pid){spin(e.n);tik();}if(e.type==='beurt'&&e.pid===pid){jouwBeurt();if(navigator.vibrate)navigator.vibrate(200);}}
     render();
   };
 }

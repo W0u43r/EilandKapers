@@ -10,6 +10,10 @@ Dubbelklik op **Eilandkapers.app** in deze map. De app start de server en opent 
 
 Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent.
 
+### Geluid
+
+Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Opent het bord niet via de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
+
 ### Met de hand
 
 Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.

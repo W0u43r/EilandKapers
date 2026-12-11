@@ -24,6 +24,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .mini,.logo{font-weight:700;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
 .mini{font-size:2rem;line-height:1}
 .pill{background:rgba(255,255,255,.92);border-radius:999px;padding:.3rem .9rem;font-weight:600;font-size:1.05rem;white-space:nowrap}
+.snd{pointer-events:auto;border:0;cursor:pointer;font-family:inherit;color:var(--ink);opacity:.8}
+.snd.uit{background:#ffd23f;opacity:1}
 .pls{position:absolute;right:1.2rem;top:1rem;display:grid;gap:.6rem;width:16rem}
 .pc{background:rgba(255,255,255,.93);border-radius:1rem;padding:.55rem .8rem .6rem;box-shadow:0 4px 0 rgba(0,0,0,.2);border-left:.55rem solid var(--c);transition:transform .25s}
 .pc.on{transform:translateX(-.7rem) scale(1.04);outline:3px solid var(--c)}
@@ -96,7 +98,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 <body>
 <div class="stage" id="stage"><canvas id="cv" aria-label="3D speelbord van Eilandkapers"></canvas>
   <div class="hud" id="hud">
-    <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span></div>
+    <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
     <div class="pls" id="pls"></div>
     <div class="msgbar" id="msg" aria-live="polite">Het bord wordt klaargezet…</div>
     <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Kies op je iPad hoeveel bemanning je stuurt.</p><ul class="ll" id="kl"></ul></div>
@@ -502,6 +504,111 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
 const lbls=ISL.map(s=>{const e=document.createElement('span');e.className='lbl';e.textContent=s.n;hud.appendChild(e);return {e,p:V(s.x,.9,s.z+s.r*1.0)};});
 
+// ---------- geluid: alles gemaakt met de Web Audio API, zonder geluidsbestanden ----------
+const AC=window.AudioContext||window.webkitAudioContext;
+const au={ctx:null,aan:localStorage.getItem('ek-geluid')!=='uit',muziekAan:localStorage.getItem('ek-muziek')!=='uit'};
+const now=()=>au.ctx.currentTime+.01;
+function audioInit(){
+  if(au.ctx||!AC)return;
+  const c=au.ctx=new AC();
+  au.master=c.createGain();au.master.gain.value=au.aan?1:0;
+  const kp=c.createDynamicsCompressor();au.master.connect(kp);kp.connect(c.destination);
+  au.sfx=c.createGain();au.sfx.gain.value=.8;au.sfx.connect(au.master);
+  au.muz=c.createGain();au.muz.gain.value=au.muziekAan?.2:0;au.muz.connect(au.master);
+  au.amb=c.createGain();au.amb.gain.value=.22;au.amb.connect(au.master);
+  const len=c.sampleRate*2,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;au.noise=b;
+  zee();muziekStart();geluidKnop();
+  c.onstatechange=geluidKnop;
+}
+function ruis(t,dur,o={}){
+  const c=au.ctx,s=c.createBufferSource();s.buffer=au.noise;s.loop=true;
+  const fl=c.createBiquadFilter();fl.type=o.type||'lowpass';fl.frequency.setValueAtTime(o.f||800,t);if(o.f2)fl.frequency.exponentialRampToValueAtTime(o.f2,t+dur);fl.Q.value=o.q||1;
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.vol||.5,t+(o.att||.01));g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(fl);fl.connect(g);g.connect(o.dest||au.sfx);s.start(t,Math.random()*1.5);s.stop(t+dur+.05);
+}
+function toon(t,freq,dur,o={}){
+  const c=au.ctx,os=c.createOscillator();os.type=o.type||'sine';os.frequency.setValueAtTime(freq,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+dur);
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.vol||.3,t+(o.att||.005));g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  os.connect(g);g.connect(o.dest||au.sfx);os.start(t);os.stop(t+dur+.05);
+}
+const SND={
+  worp(){let t=now();for(let i=0;i<9;i++){ruis(t,.05,{type:'bandpass',f:2500+Math.random()*1500,q:3,vol:.5});toon(t,300+Math.random()*200,.04,{type:'triangle',vol:.12});t+=.06+i*.018;}ruis(t+.05,.35,{f:900,f2:200,vol:.45});},
+  stap(){ruis(now(),.3,{f:1400,f2:250,vol:.3});},
+  munt(n=5){let t=now();for(let i=0;i<n;i++){const f=1800+Math.random()*900;toon(t,f,.2,{type:'triangle',vol:.13});toon(t,f*1.5,.12,{vol:.05});t+=.07;}},
+  koop(){const t=now();[523,659,784,1047].forEach((f,i)=>toon(t+i*.09,f,.4,{type:'triangle',vol:.17}));},
+  bouw(){let t=now();for(let i=0;i<3;i++){ruis(t,.09,{type:'bandpass',f:1100,q:2,vol:.6});toon(t,190,.12,{type:'square',vol:.07,f2:90});t+=.22;}[392,523,659].forEach((f,i)=>toon(t+i*.08,f,.35,{type:'triangle',vol:.15}));},
+  kanon(){const t=now();toon(t,140,.7,{vol:.7,f2:35});ruis(t,1,{f:1400,f2:110,vol:.75,att:.003});},
+  tol(){const t=now();toon(t,660,.15,{type:'triangle',vol:.14});toon(t+.13,440,.3,{type:'triangle',vol:.14});SND.munt(3);},
+  gewonnen(){const t=now();[523,659,784,1047,1319].forEach((f,i)=>toon(t+i*.1,f,.5,{type:'square',vol:.06}));},
+  verloren(){const t=now();[392,370,349,294].forEach((f,i)=>toon(t+i*.2,f,.45,{type:'sawtooth',vol:.05}));},
+  schat(){const t=now();ruis(t,.6,{type:'highpass',f:3500,vol:.12,att:.25});[784,988,1175,1568].forEach((f,i)=>toon(t+.12+i*.08,f,.7,{vol:.14}));},
+  storm(){const t=now();ruis(t,2.6,{f:320,f2:70,vol:.9,att:.02});ruis(t,.35,{type:'highpass',f:2200,vol:.35,att:.002});ruis(t+.2,2.2,{type:'bandpass',f:500,q:.6,vol:.3,att:.6});},
+  beurt(){const t=now();toon(t,880,.3,{vol:.13});toon(t+.13,1320,.4,{vol:.1});},
+  missie(){const t=now();[523,659,784,1047,784,1047].forEach((f,i)=>toon(t+i*.1,f,.45,{type:'triangle',vol:.15}));},
+  kraken(){const t=now();toon(t,55,3.2,{type:'sawtooth',vol:.3,att:.7,f2:38});toon(t,58.5,3.2,{type:'sawtooth',vol:.25,att:.7,f2:41});ruis(t,3.2,{f:220,vol:.55,att:.9});ruis(t+.5,1.5,{f:2000,f2:260,vol:.45,att:.05});},
+  krakenWeg(){ruis(now(),1.8,{f:1500,f2:140,vol:.55});},
+  fanfare(){let x=now();for(const [f,d] of [[523,.15],[523,.15],[523,.15],[659,.45],[587,.15],[659,.15],[784,.9]]){toon(x,f,d+.12,{type:'square',vol:.07});toon(x,f/2,d+.12,{type:'triangle',vol:.1});x+=d;}},
+};
+function speel(n,...a){if(!au.ctx||!au.aan||au.ctx.state!=='running')return;try{SND[n](...a);}catch(e){console.warn(e);}}
+
+// zee: twee lagen ruis die langzaam aanzwellen als golven
+function zee(){
+  const c=au.ctx;
+  for(const [f,rate,ph] of [[380,.08,0],[650,.13,1.7]]){
+    const s=c.createBufferSource();s.buffer=au.noise;s.loop=true;
+    const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;
+    const g=c.createGain();g.gain.value=.32;
+    const lfo=c.createOscillator();lfo.frequency.value=rate;const lg=c.createGain();lg.gain.value=.28;lfo.connect(lg);lg.connect(g.gain);
+    s.connect(fl);fl.connect(g);g.connect(au.amb);s.start(0,ph);lfo.start(c.currentTime+ph);
+  }
+}
+
+// een eigen deuntje in 6/8, in de stijl van een zeemanslied
+const MEL=[[62,2],[65,1],[69,2],[69,1],[67,1],[65,1],[64,1],[62,3],[60,2],[64,1],[67,2],[67,1],[65,1],[64,1],[62,1],[64,3],
+           [62,2],[65,1],[69,2],[72,1],[70,1],[69,1],[67,1],[69,3],[67,1],[65,1],[64,1],[65,1],[64,1],[60,1],[62,6]];
+const BAS=[50,50,48,48,50,46,48,50];
+const ACHT=.2,MAAT=ACHT*6;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+let muzT=0,muzStap=0,muzTimer=null,muzStil=false;
+function muziekStart(){
+  const c=au.ctx;muzT=c.currentTime+.3;muzStap=0;
+  const tot=MEL.reduce((a,n)=>a+n[1],0);
+  const lijst=[];let x=0;for(const [m,d] of MEL){lijst.push({m,x,d});x+=d;}
+  muzTimer=setInterval(()=>{
+    if(c.state!=='running')return;
+    while(muzT<c.currentTime+.6){
+      const ronde=Math.floor(muzStap/tot),pos=muzStap%tot,t0=muzT;
+      for(const n of lijst)if(n.x===pos)toon(t0,hz(n.m),n.d*ACHT*.95,{type:'triangle',vol:.5,att:.02,dest:au.muz});
+      if(pos%6===0){const bas=BAS[Math.floor(pos/6)%8];toon(t0,hz(bas),MAAT*.45,{vol:.55,att:.01,dest:au.muz});toon(t0+MAAT/2,hz(bas+7),MAAT*.4,{vol:.4,att:.01,dest:au.muz});}
+      if(pos%3===0)ruis(t0,.06,{type:'highpass',f:6000,vol:pos%6===0?.18:.1,dest:au.muz});
+      if(ronde%2===1&&pos%6===3)toon(t0,hz(BAS[Math.floor(pos/6)%8]+15),ACHT*2.8,{type:'sine',vol:.18,att:.05,dest:au.muz});
+      muzStap++;muzT+=ACHT;
+    }
+  },100);
+}
+function muziekVolume(v,ms){if(!au.ctx)return;const g=au.muz.gain,t=au.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(au.muziekAan?v:0,t+(ms||800)/1000);}
+function stilMuziek(stil){if(muzStil===stil)return;muzStil=stil;muziekVolume(stil?0:.2,1500);}
+
+// aan/uit-knop en ontgrendelen (browsers laten pas geluid toe na een klik of toets)
+function geluidKnop(){
+  const b=$('snd');if(!b)return;
+  const vergrendeld=!au.ctx||au.ctx.state!=='running';
+  b.textContent=vergrendeld?'Klik voor geluid':au.aan?(au.muziekAan?'Geluid aan':'Alleen effecten'):'Geluid uit';
+  b.classList.toggle('uit',vergrendeld||!au.aan);
+}
+function ontgrendel(){audioInit();if(au.ctx&&au.ctx.state!=='running'){au.net=true;au.ctx.resume().then(geluidKnop);}}
+addEventListener('pointerdown',ontgrendel);addEventListener('keydown',e=>{ontgrendel();
+  if(e.key==='m'||e.key==='M'){au.aan=!au.aan;localStorage.setItem('ek-geluid',au.aan?'aan':'uit');if(au.master)au.master.gain.value=au.aan?1:0;geluidKnop();}
+  if(e.key==='n'||e.key==='N'){au.muziekAan=!au.muziekAan;localStorage.setItem('ek-muziek',au.muziekAan?'aan':'uit');muziekVolume(muzStil?0:.2,400);geluidKnop();}
+});
+$('snd').addEventListener('click',e=>{e.stopPropagation();ontgrendel();if(au.net){au.net=false;return;}if(au.ctx&&au.ctx.state==='running'){
+  // klik schakelt: alles aan -> alleen effecten -> uit -> alles aan
+  if(au.aan&&au.muziekAan)au.muziekAan=false;else if(au.aan)au.aan=false;else{au.aan=true;au.muziekAan=true;}
+  localStorage.setItem('ek-geluid',au.aan?'aan':'uit');localStorage.setItem('ek-muziek',au.muziekAan?'aan':'uit');
+  au.master.gain.value=au.aan?1:0;muziekVolume(muzStil?0:.2,400);geluidKnop();}});
+audioInit();if(au.ctx)au.ctx.resume().catch(()=>{}).then(geluidKnop);geluidKnop();
+
 // ---------- spel: bestuurd door de server ----------
 const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800'};
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc83a" stroke="#b07a00" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#b07a00" stroke-width="1.5"/></svg>';
@@ -561,7 +668,7 @@ async function move(pid,van,n){
     const from=s.idx,to=(from+1)%NT,a=lanePos(from,s.lane),b=lanePos(to,s.lane),o=s.o,h0=o.rotation.y,h1=tiles[to].g.rotation.y;
     focus(b,15);
     await tween(340,q=>{o.position.lerpVectors(a,b,q);o.position.y=.12+Math.sin(Math.PI*q)*.75;o.rotation.y=h0+angD(h0,h1)*q;});
-    splash(b);s.idx=to;
+    splash(b);speel('stap');s.idx=to;
   }
   s.moving=false;
 }
@@ -629,6 +736,7 @@ function apply(s){
   s.vakjes.forEach((v,i)=>{if(KIND[i])return;setTile(i,v.eigenaar?kl[v.eigenaar]||null:null,v.niveau,false);setShield(i,v.schild);});
   renderPlayers(s);renderLobby(s);renderKraken(s);renderEinde(s);
   syncTime(s,2500);
+  stilMuziek(s.fase==='kraken');
   if(s.fase==='kraken')krakenUp();else if(krUp&&s.fase!=='einde')krakenDown();
   if(s.fase==='lobby')home();
 }
@@ -640,13 +748,14 @@ async function battle(e,s){
   const ip=V(isl.x,hAt(isl,0,0)*.5+1,isl.z);
   if(isl.n==='Vulkaaneiland'){const q=onI(isl,1.5,1.2);ip.set(isl.x+q.x,q.y+1.6,isl.z+q.z);}
   focus(V((pos.x+ip.x)/2,0,(pos.z+ip.z)/2),13);await wait(500);
-  await ball(V(sp.x,.8,sp.z),ip);await ball(ip,V(sp.x,.8,sp.z));
+  speel('kanon');await ball(V(sp.x,.8,sp.z),ip);speel('kanon');await ball(ip,V(sp.x,.8,sp.z));
   $('sa').innerHTML=`<b style="--c:${KCSS[A.kleur]}">${esc(A.naam)}</b><div class="dob" id="da"></div><span class="extra">${e.a_extra?'+1 Kanonskogel':''}</span>`;
   const dx=[e.d_fort?'+1 fort':'',e.d_extra>(e.d_fort?1:0)?'+1 Kanonskogel':''].filter(Boolean).join(', ');
   $('sd').innerHTML=`<b style="--c:${KCSS[D.kleur]}">${esc(D.naam)}</b><div class="dob" id="dd"></div><span class="extra">${dx}</span>`;
   $('slag').classList.add('on');
   for(let k=0;k<10;k++){$('da').innerHTML=dieHTML(1+Math.floor(rnd()*6));$('dd').innerHTML=dieHTML(1+Math.floor(rnd()*6));await wait(70);}
   $('da').innerHTML=dieHTML(e.a);$('dd').innerHTML=dieHTML(e.d);await wait(1100);
+  speel(e.uitkomst==='verloren'?'verloren':'gewonnen');if(e.uitkomst!=='verloren')speel('munt',8);
   if(e.uitkomst==='plunder'){banner('Geplunderd!','#6b3206');float('+'+e.buit,sp);burst(sp,14);}
   else if(e.uitkomst==='verover'){banner('Veroverd!',KCSS[A.kleur]);setTile(e.vakje,A.kleur,s.vakjes[e.vakje].niveau,true);burst(pos,10);}
   else{banner('Afgeslagen!','#1d3a8a');shake=1;float('-1 bemanning',sp,true);}
@@ -657,29 +766,29 @@ async function battle(e,s){
 const KAARTKLEUR={munten:'#ffb21f',buit:'#ffb21f',matroos:'#3f7cff',wind:'#3ccf6e',kogel:'#ff4b4b',kaart:'#ffb21f',lek:'#7a8a99'};
 async function handle(e,s){
   switch(e.type){
-  case 'beurt':{const p=P(s,e.pid);$('lobby').classList.remove('on');$('round').textContent=`Ronde ${e.ronde} van ${s.rondes}`;
+  case 'beurt':{const p=P(s,e.pid);$('lobby').classList.remove('on');speel('beurt');$('round').textContent=`Ronde ${e.ronde} van ${s.rondes}`;
     document.querySelectorAll('.pc').forEach(x=>x.classList.remove('on'));
     home();banner(`${p.naam} is aan de beurt`,KCSS[p.kleur],true);msg(`${p.naam} is aan de beurt.`);await wait(900);break;}
-  case 'worp':{const p=P(s,e.pid);msg(e.wind?`${p.naam} gebruikt Gunstige wind!`:`${p.naam} gooit…`);await rollDie(e.n);msg(`${p.naam} gooit ${e.n}.`);await wait(250);break;}
+  case 'worp':{const p=P(s,e.pid);msg(e.wind?`${p.naam} gebruikt Gunstige wind!`:`${p.naam} gooit…`);speel('worp');await rollDie(e.n);msg(`${p.naam} gooit ${e.n}.`);await wait(250);break;}
   case 'beweeg':await move(e.pid,e.van,e.stappen);break;
-  case 'goud':{const pos=shipPos(e.pid);float('+'+e.bedrag,pos);burst(pos,10);msg(`${P(s,e.pid).naam} komt langs de Thuishaven: +${e.bedrag} goud.`);await wait(800);break;}
-  case 'koop':{const p=P(s,e.pid),pos=tilePos(e.vakje);setTile(e.vakje,p.kleur,0,true);float('+1 ster',pos);burst(pos,6);msg(`${p.naam} koopt water bij ${nearIsland(e.vakje).n}.`);await wait(1000);break;}
-  case 'bouw':{const pos=tilePos(e.vakje);focus(pos,12);build(e.vakje,e.niveau,true);banner(e.niveau===1?'Haven gebouwd!':'Fort gebouwd!',KCSS[P(s,e.pid).kleur],true);float(e.niveau===1?'+1 ster':'+1 ster',pos);await wait(1200);break;}
-  case 'tol':{const a=P(s,e.van),b=P(s,e.naar),pos=tilePos(e.vakje);float('-'+e.bedrag,pos,true);burst(pos,8);msg(`${a.naam} betaalt ${e.bedrag} tol aan ${b.naam}.`);await wait(1200);break;}
+  case 'goud':{const pos=shipPos(e.pid);speel('munt',6);float('+'+e.bedrag,pos);burst(pos,10);msg(`${P(s,e.pid).naam} komt langs de Thuishaven: +${e.bedrag} goud.`);await wait(800);break;}
+  case 'koop':{const p=P(s,e.pid),pos=tilePos(e.vakje);speel('koop');speel('munt',3);setTile(e.vakje,p.kleur,0,true);float('+1 ster',pos);burst(pos,6);msg(`${p.naam} koopt water bij ${nearIsland(e.vakje).n}.`);await wait(1000);break;}
+  case 'bouw':{const pos=tilePos(e.vakje);speel('bouw');focus(pos,12);build(e.vakje,e.niveau,true);banner(e.niveau===1?'Haven gebouwd!':'Fort gebouwd!',KCSS[P(s,e.pid).kleur],true);float(e.niveau===1?'+1 ster':'+1 ster',pos);await wait(1200);break;}
+  case 'tol':{const a=P(s,e.van),b=P(s,e.naar),pos=tilePos(e.vakje);speel('tol');float('-'+e.bedrag,pos,true);burst(pos,8);msg(`${a.naam} betaalt ${e.bedrag} tol aan ${b.naam}.`);await wait(1200);break;}
   case 'slag':await battle(e,s);break;
-  case 'kaart':{const p=P(s,e.pid),pos=tilePos(6);banner('Schatkist!','#6b3206');
+  case 'kaart':{const p=P(s,e.pid),pos=tilePos(6);speel('schat');banner('Schatkist!','#6b3206');
     $('ki').style.background=KAARTKLEUR[e.kaart]||'#ffb21f';$('kn').textContent=e.naam;$('ku').textContent=e.uitleg;$('kaart').classList.add('on');
     if(['munten','buit'].includes(e.kaart))burst(pos,12);msg(`${p.naam} vindt: ${e.naam} (${e.uitleg}).`);await wait(1800);$('kaart').classList.remove('on');break;}
-  case 'storm':{const pos=tilePos(12);shake=1.3;puff(V(pos.x,1.2,pos.z),0x4d5370,9,.8);banner('Storm!','#2a3050');msg(`${P(s,e.pid).naam} ${e.tekst}.`);float(e.tekst.includes('bemanning')?'-1 bemanning':'-40',shipPos(e.pid),true);await wait(1700);break;}
-  case 'markt':{msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(900);break;}
-  case 'missie':{const p=P(s,e.pid);banner('Missie gelukt!',KCSS[p.kleur]);float('+3 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft de geheime missie voltooid: +3 sterren!`);await wait(1700);break;}
-  case 'kraken':{timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.');await krakenUp();break;}
+  case 'storm':{const pos=tilePos(12);speel('storm');shake=1.3;puff(V(pos.x,1.2,pos.z),0x4d5370,9,.8);banner('Storm!','#2a3050');msg(`${P(s,e.pid).naam} ${e.tekst}.`);float(e.tekst.includes('bemanning')?'-1 bemanning':'-40',shipPos(e.pid),true);await wait(1700);break;}
+  case 'markt':{speel('munt',4);msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(900);break;}
+  case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+3 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft de geheime missie voltooid: +3 sterren!`);await wait(1700);break;}
+  case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad hoeveel bemanning je stuurt.');await krakenUp();break;}
   case 'krakenuitslag':{
     $('kp').classList.remove('on');
-    if(e.gewonnen){banner('Kraken verslagen!','#1d6a3a');burst(V(.4,1.5,-.9),24);shake=1;msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken vlucht!`);}
-    else{banner('De kraken wint!');shake=1.4;for(const p of s.spelers)float('-50',shipPos(p.pid),true);msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken steelt goud!`);}
-    await wait(1600);await krakenDown();break;}
-  case 'einde':{const p=P(s,e.winnaar);home();banner(`${p.naam} wint!`,KCSS[p.kleur]);for(let k=0;k<3;k++)setTimeout(()=>burst(V(RAFT.x,.8,RAFT.z),20),k*350);await wait(1600);break;}
+    if(e.gewonnen){speel('fanfare');banner('Kraken verslagen!','#1d6a3a');burst(V(.4,1.5,-.9),24);shake=1;msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken vlucht!`);}
+    else{speel('verloren');banner('De kraken wint!');shake=1.4;for(const p of s.spelers)float('-50',shipPos(p.pid),true);msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: de kraken steelt goud!`);}
+    await wait(1600);speel('krakenWeg');await krakenDown();stilMuziek(false);break;}
+  case 'einde':{const p=P(s,e.winnaar);stilMuziek(false);speel('fanfare');setTimeout(()=>speel('munt',12),900);home();banner(`${p.naam} wint!`,KCSS[p.kleur]);for(let k=0;k<3;k++)setTimeout(()=>burst(V(RAFT.x,.8,RAFT.z),20),k*350);await wait(1600);break;}
   case 'tekst':break;
   }
 }
