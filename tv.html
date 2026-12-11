@@ -161,7 +161,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   </div>
   <div class="ov" id="lobby"><div class="panel">
     <h1 class="logo">Eilandkapers</h1>
-    <p class="lead">Verbind je iPad met dezelfde wifi en scan de code met de camera.</p>
+    <p class="lead">Verbind je iPad of iPhone met dezelfde wifi en scan de code met de camera.</p>
     <div class="qrrow"><div class="qr" id="qr"></div><div>
       <div>Of typ in Safari:</div><div class="url" id="url"></div>
       <h2>Kapiteins aan boord</h2><ul class="ll" id="ll"></ul>
@@ -408,7 +408,7 @@ const ANG=(()=>{const N=4000,a0=Math.PI/2,cum=[0];let L=0;
   for(let i=0;i<NT;i++){const doel=acc/W*L;while(k<N&&cum[k+1]<doel)k++;out.push(a0+(k+(doel-cum[k])/Math.max(1e-6,cum[k+1]-cum[k]))/N*Math.PI*2);acc+=w[i];}
   return out;})();
 const OWN0={};
-const PC={rood:0xff4b4b,blauw:0x3f7cff,groen:0x2fc46a,geel:0xffc21a};
+const PC={rood:0xff4b4b,blauw:0x3f7cff,groen:0x2fc46a,geel:0xffc21a,roze:0xff5fae,turkoois:0x16c3b5,bruin:0x9a5b2e,zwart:0x2c2e36};
 const TOP={haven:0xffc93a,schat:0xf3e2b0,storm:0x8f93b8,markt:0x8fd16a,land:0xf1e4c4};
 const raftM=new THREE.MeshStandardMaterial({map:WOOD,roughness:.85});
 const goldM=M(0xffc83a,{metalness:1,roughness:.25});
@@ -644,26 +644,60 @@ function zee(){
   }
 }
 
-// een eigen deuntje in 6/8, in de stijl van een zeemanslied
-const MEL=[[62,2],[65,1],[69,2],[69,1],[67,1],[65,1],[64,1],[62,3],[60,2],[64,1],[67,2],[67,1],[65,1],[64,1],[62,1],[64,3],
-           [62,2],[65,1],[69,2],[72,1],[70,1],[69,1],[67,1],[69,3],[67,1],[65,1],[64,1],[65,1],[64,1],[60,1],[62,6]];
-const BAS=[50,50,48,48,50,46,48,50];
-const ACHT=.2,MAAT=ACHT*6;
+// Muziek: vijf eigen deuntjes. Elk speelt drie keer (de tweede keer met een belletje erbij),
+// dan volgt na een korte stilte willekeurig een ander. Noten als [midi, lengte in stappen], null = rust.
+// bas: grondtoon per maat; basPat: [stap in de maat, interval, lengte, volume]; tel: [stappen met ruis, hard of zacht].
+const LIEDJES=[
+  {naam:'Zeemanslied',stap:.2,maat:6,mtype:'triangle',mvol:.5,
+   mel:[[62,2],[65,1],[69,2],[69,1],[67,1],[65,1],[64,1],[62,3],[60,2],[64,1],[67,2],[67,1],[65,1],[64,1],[62,1],[64,3],
+        [62,2],[65,1],[69,2],[72,1],[70,1],[69,1],[67,1],[69,3],[67,1],[65,1],[64,1],[65,1],[64,1],[60,1],[62,6]],
+   bas:[50,50,48,48,50,46,48,50],basPat:[[0,0,2.7,.55],[3,7,2.4,.4]],tel:[[0,.18],[3,.1]]},
+  {naam:'Hoornpijp',stap:.17,maat:8,mtype:'square',mvol:.16,
+   mel:[[67,1],[71,1],[74,2],[71,1],[74,1],[79,2], [78,1],[76,1],[74,1],[72,1],[71,2],[69,2],
+        [67,1],[71,1],[74,2],[76,1],[74,1],[72,1],[71,1], [69,2],[66,2],[67,4],
+        [74,1],[76,1],[78,2],[79,1],[78,1],[76,2], [74,1],[72,1],[71,1],[69,1],[71,2],[67,2],
+        [72,1],[71,1],[69,1],[67,1],[66,2],[69,2], [67,6],[null,2]],
+   bas:[43,38,43,38,38,43,38,43],basPat:[[0,0,1.5,.5],[2,7,1.2,.35],[4,0,1.5,.45],[6,7,1.2,.35]],tel:[[0,.14],[2,.07],[4,.12],[6,.07]]},
+  {naam:'Deining',stap:.42,maat:3,mtype:'sine',mvol:.55,
+   mel:[[72,2],[69,1],[65,3],[67,2],[69,1],[70,2],[69,1],[67,2],[64,1],[60,3],[64,2],[67,1],[72,3],
+        [74,2],[72,1],[70,2],[69,1],[67,2],[69,1],[72,3],[70,2],[67,1],[64,2],[67,1],[65,3],[65,3]],
+   bas:[41,41,48,46,48,48,48,41,46,46,48,41,48,48,41,41],basPat:[[0,0,1.2,.5],[1,16,.7,.12],[1,19,.7,.1],[2,16,.7,.12],[2,19,.7,.1]],tel:[]},
+  {naam:'Schattenjacht',stap:.19,maat:8,mtype:'triangle',mvol:.5,kort:.5,
+   mel:[[69,1],[null,1],[72,1],[76,1],[74,1],[72,1],[71,1],[72,1], [69,1],[null,1],[64,1],[null,1],[69,2],[null,2],
+        [69,1],[null,1],[72,1],[76,1],[77,1],[76,1],[74,1],[72,1], [71,1],[null,1],[68,1],[null,1],[64,2],[null,2],
+        [76,1],[74,1],[72,1],[71,1],[72,1],[74,1],[76,2], [77,1],[76,1],[74,1],[72,1],[71,2],[null,2],
+        [72,1],[71,1],[69,1],[68,1],[69,1],[71,1],[72,1],[71,1], [69,4],[null,4]],
+   bas:[45,45,45,40,48,38,40,45],basPat:[[0,0,.6,.55],[2,7,.6,.4],[4,12,.6,.4],[6,7,.6,.4]],tel:[[1,.08],[3,.08],[5,.08],[7,.08]]},
+  {naam:'Kapiteinsmars',stap:.22,maat:8,mtype:'square',mvol:.15,
+   mel:[[65,1],[70,2],[70,1],[70,2],[72,1],[74,1], [75,2],[74,2],[72,4], [65,1],[72,2],[72,1],[72,2],[74,1],[75,1], [77,4],[74,4],
+        [77,2],[75,1],[74,1],[72,2],[74,1],[75,1], [74,2],[72,1],[70,1],[69,4], [70,2],[74,2],[72,2],[69,2], [70,6],[null,2]],
+   bas:[46,39,41,46,39,41,46,46],basPat:[[0,0,1.6,.55],[2,7,1.4,.4],[4,0,1.6,.5],[6,7,1.4,.4]],tel:[[0,.16],[2,.12],[4,.16],[6,.12]]},
+];
 const hz=m=>440*Math.pow(2,(m-69)/12);
-let muzT=0,muzStap=0,muzTimer=null,muzStil=false;
+let muzT=0,muzTimer=null,muzStil=false;
+const muz={lied:0,keer:0,pos:0,pauze:0,zak:[]};
+// noten per lied vooraf uitrekenen: wat begint er op welke stap
+for(const L of LIEDJES){L.op={};let x=0;for(const [m,d] of L.mel){if(m!==null)(L.op[x]=L.op[x]||[]).push([m,d]);x+=d;}L.len=x;}
+function volgendLied(){
+  if(!muz.zak.length){muz.zak=LIEDJES.map((_,i)=>i).filter(i=>i!==muz.lied);for(let i=muz.zak.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[muz.zak[i],muz.zak[j]]=[muz.zak[j],muz.zak[i]];}}
+  muz.lied=muz.zak.shift();muz.keer=0;muz.pos=0;
+}
 function muziekStart(){
-  const c=au.ctx;muzT=c.currentTime+.3;muzStap=0;
-  const tot=MEL.reduce((a,n)=>a+n[1],0);
-  const lijst=[];let x=0;for(const [m,d] of MEL){lijst.push({m,x,d});x+=d;}
+  const c=au.ctx;muzT=c.currentTime+.3;muz.lied=0;muz.keer=0;muz.pos=0;muz.pauze=0;
   muzTimer=setInterval(()=>{
     if(c.state!=='running')return;
     while(muzT<c.currentTime+.6){
-      const ronde=Math.floor(muzStap/tot),pos=muzStap%tot,t0=muzT;
-      for(const n of lijst)if(n.x===pos)toon(t0,hz(n.m),n.d*ACHT*.95,{type:'triangle',vol:.5,att:.02,dest:au.muz});
-      if(pos%6===0){const bas=BAS[Math.floor(pos/6)%8];toon(t0,hz(bas),MAAT*.45,{vol:.55,att:.01,dest:au.muz});toon(t0+MAAT/2,hz(bas+7),MAAT*.4,{vol:.4,att:.01,dest:au.muz});}
-      if(pos%3===0)ruis(t0,.06,{type:'highpass',f:6000,vol:pos%6===0?.18:.1,dest:au.muz});
-      if(ronde%2===1&&pos%6===3)toon(t0,hz(BAS[Math.floor(pos/6)%8]+15),ACHT*2.8,{type:'sine',vol:.18,att:.05,dest:au.muz});
-      muzStap++;muzT+=ACHT;
+      if(muz.pauze>0){muz.pauze--;muzT+=.3;if(!muz.pauze)volgendLied();continue;}
+      const L=LIEDJES[muz.lied],t0=muzT,pos=muz.pos,mp=pos%L.maat,maat=Math.floor(pos/L.maat);
+      for(const [m,d] of L.op[pos]||[]){
+        toon(t0,hz(m),d*L.stap*(L.kort||.95),{type:L.mtype,vol:L.mvol,att:.02,dest:au.muz});
+        if(muz.keer===1)toon(t0,hz(m+12),d*L.stap*.8,{type:'sine',vol:.12,att:.01,dest:au.muz});
+      }
+      const grond=L.bas[maat%L.bas.length];
+      for(const [st,iv,du,v] of L.basPat)if(st===mp)toon(t0,hz(grond+iv),du*L.stap,{vol:v,att:.01,dest:au.muz});
+      for(const [st,v] of L.tel)if(st===mp)ruis(t0,.06,{type:'highpass',f:6000,vol:v,dest:au.muz});
+      muzT+=L.stap;muz.pos++;
+      if(muz.pos>=L.len){muz.pos=0;muz.keer++;if(muz.keer>=3)muz.pauze=6;}
     }
   },100);
 }
@@ -697,7 +731,7 @@ $('snd').addEventListener('click',e=>{e.stopPropagation();ontgrendel();if(au.net
 audioInit();if(au.ctx)au.ctx.resume().catch(()=>{}).then(geluidKnop);geluidKnop();
 
 // ---------- spel: bestuurd door de server ----------
-const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800'};
+const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800',roze:'#ff4fa3',turkoois:'#10a99c',bruin:'#8a5128',zwart:'#2c2e36'};
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc83a" stroke="#b07a00" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#b07a00" stroke-width="1.5"/></svg>';
 const CREW='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#33505b"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="#33505b"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -39,7 +39,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 ## Het bord
 
-26 vakjes in een ring rond vier eilanden. Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een houten steiger en een naambord. Op vrije vakjes staat de prijs, op gekochte vakjes de tol.
+26 vakjes in een ring rond vier eilanden. Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een houten steiger en een naambord. Op vrije vakjes staat de prijs, op gekochte vakjes de tol. Met de knop **Wie heeft welke vakjes?** op je iPad zie je een kaartje van het bord met per kapitein hoeveel vakjes hij bij elk eiland heeft.
 
 | Eiland | Prijs | Tol | Met haven | Met fort |
 |---|---|---|---|---|

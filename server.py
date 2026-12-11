@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, urlparse
 POORT = int(os.environ.get('POORT', '8739'))
 MAP = os.path.dirname(os.path.abspath(__file__))
 
-KLEUREN = ['rood', 'blauw', 'groen', 'geel']
+KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'roze', 'turkoois', 'bruin', 'zwart']
 EILANDEN = {  # naam: (prijs, basistol)
     'Palmeiland': (60, 20),
     'Spookeiland': (80, 30),

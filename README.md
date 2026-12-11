@@ -10,7 +10,7 @@ Dubbelklik op **Eilandkapers.app** in deze map. De app start de server en toont 
 
 De app is gemaakt in Swift (`mac-app/main.swift`). Opnieuw bouwen: `mac-app/bouw.sh`.
 
-Op de iPads: open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent. De balk met klok en batterij kan een webpagina niet weghalen; het spel kleurt hem mee, zodat hij opgaat in de pagina.
+Op de iPads (een iPhone kan ook, staand of liggend): open het spelersadres in Safari en kies **Deel → Zet op beginscherm**. Dan krijg je een Eilandkapers-icoon dat het spel over het hele scherm opent. De balk met klok en batterij kan een webpagina niet weghalen; het spel kleurt hem mee, zodat hij opgaat in de pagina.
 
 #### Bord op de tv met AirPlay
 
@@ -22,7 +22,7 @@ Voor AirPlay helpt het ook om in de beeldscherminstellingen bij de Apple TV de r
 
 ## Geluid
 
-Het bord maakt zelf geluid: zee-geruis, een eigen piratendeuntje en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
+Het bord maakt zelf geluid: zee-geruis, vijf eigen deuntjes die elkaar afwisselen (zeemanslied, hoornpijp, wals, schattenjacht en mars) en effecten voor de dobbelsteen, munten, kanonnen, storm en de kraken. Alles wordt in de browser gemaakt, er zijn geen geluidsbestanden. De eerste speler (spelleider) zet muziek en effecten aan of uit op de eigen iPad. De knop linksboven op de tv schakelt tussen alles aan, alleen effecten en uit. Met de toetsen **M** (geluid) en **N** (muziek) kan het ook. Open je het bord in een gewone browser in plaats van de app, dan moet je eerst één keer klikken voordat de browser geluid toelaat.
 
 ### Met de hand
 
@@ -37,7 +37,7 @@ Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
    Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads de Mac niet bereiken.
 2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
 3. Elke speler scant met de iPad de QR-code op de tv, of typt het adres dat eronder staat. De iPads moeten op hetzelfde wifi-netwerk zitten.
-4. Iedereen kiest een naam en een kleur. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
+4. Iedereen kiest een naam en een van de 8 kleuren. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
 
 De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
 

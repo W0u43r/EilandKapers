@@ -63,6 +63,30 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
   #l-rondes{grid-template-columns:repeat(4,1fr)!important}
   #l-host h2{margin-bottom:8px}
 }
+/* iPhone liggend: twee kolommen, alles kleiner */
+@media (orientation:landscape) and (max-height:520px) and (min-width:600px){
+  :root{--boven:calc(env(safe-area-inset-top,0px) + 6px)}
+  .app{max-width:none;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:14px;gap:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .logo,#conn{grid-column:1/-1}.logo{font-size:26px}
+  .kol1{grid-column:1}.kol2{grid-column:2}
+  .app:not(:has(.kol2 > :not([hidden]))) .kol1{grid-column:1/-1;width:min(640px,100%);justify-self:center}
+  section,.kol1,.kol2{gap:8px}
+  body{font-size:16px}
+  .hd{font-size:18px}.hd .sc{font-size:20px}.ronde{font-size:13px;margin:-4px 0 0}
+  .stats div{padding:4px 10px}.stats small{font-size:12px}.stats b{font-size:20px}
+  .msg{min-height:0;font-size:15px;padding:8px 10px}
+  .act .btn{min-height:60px;font-size:28px}.die{width:60px;height:60px;padding:8px}
+  .ch button{min-height:48px;font-size:16px}.ch button.plek{min-height:64px;font-size:17px}
+  .ch button.plek svg{width:52px;height:22px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.card b{font-size:14px}.card span{font-size:13px}
+  .box{padding:10px}.ander div{padding:5px 10px;font-size:15px}
+  .btn{min-height:46px;font-size:18px}
+  .app:has(#v-lobby:not([hidden])) .kol1{grid-column:1/-1;width:100%}
+  #v-lobby{grid-template-columns:1fr 1fr;column-gap:14px}
+  #v-lobby>*{grid-column:1}#v-lobby>#l-host{grid-column:2;grid-row:1/span 5}
+  #l-rondes{grid-template-columns:repeat(4,1fr)!important}
+  .kl button{height:48px}
+}
 /* Spelleider: achter één knop, opent als venster over het spel */
 .leider-ov{position:fixed;inset:0;z-index:60;background:rgba(3,30,45,.6);display:grid;place-items:center;padding:20px}
 .leider-ov[hidden]{display:none!important}
@@ -77,6 +101,16 @@ section,.kol1,.kol2{display:grid;gap:14px;align-content:start}
 /* Minikaart van het bord (voor de zeemijn) */
 #s-mijn{position:fixed;inset:0;z-index:60;background:rgba(3,30,45,.6);display:grid;place-items:center;padding:20px}
 #s-mijn .box{width:min(760px,100%);max-height:calc(100dvh - 40px);overflow:auto}
+#s-overzicht .box{width:min(1100px,100%)}
+.ovz{display:grid;gap:12px}
+@media (orientation:landscape){.ovz{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.ovz table{width:100%;border-collapse:collapse;font-size:16px}
+.ovz th,.ovz td{padding:6px 6px;text-align:center;border-bottom:2px solid rgba(255,255,255,.12)}
+.ovz th:first-child,.ovz td:first-child{text-align:left}
+.ovz th small{display:block;font-size:12px;font-weight:500;opacity:.8}
+.ovz td i{display:inline-block;width:16px;height:12px;border-radius:3px;background:var(--k);margin-right:6px}
+.ovz .heer{color:#ffd23f;font-weight:700}
+.legenda{font-size:14px;opacity:.9;margin:8px 0 0;line-height:1.5}
 .kaartje{background:#0a4f6b;border-radius:16px;padding:8px}
 .kaartje svg{display:block;width:100%;height:auto}
 .kaartje .vk{cursor:default}
@@ -212,6 +246,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
     <div class="act" id="s-act"><button type="button" class="btn" id="b-gooi">Gooi!</button><div class="die" id="die" aria-label="Dobbelsteen"></div></div>
     <div class="wind" id="s-wind"></div>
     <div id="s-mijn" hidden></div>
+    <div id="s-overzicht" class="leider-ov" hidden></div>
     <p class="fout" id="f-spel"></p>
   </section>
 
@@ -237,6 +272,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <section id="v-spel2" hidden>
     <div class="cards" id="s-kaarten"></div>
     <div class="box"><h2>Andere kapiteins</h2><div class="ander" id="s-anderen"></div></div>
+    <button type="button" class="btn zacht" id="b-overzicht">Wie heeft welke vakjes?</button>
   </section>
   <button type="button" class="btn" id="b-leider" hidden>Spelleider: geluid, spelregels, stoppen</button>
   </div>
@@ -266,7 +302,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800']];
+const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800'],['roze','Roze','#ff4fa3'],['turkoois','Turkoois','#10a99c'],['bruin','Bruin','#8a5128'],['zwart','Zwart','#2c2e36']];
 const KC=Object.fromEntries(KLEUREN.map(k=>[k[0],k[2]]));
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','+1 in je volgende zeeslag'],mijn:['#39424d','Leg hem in het geheim op je eigen water']};
@@ -292,6 +328,8 @@ function kaartSVG(kies,bom){
     const eig=v.eigenaar&&S.spelers.find(p=>p.pid===v.eigenaar),fill=eig?KC[eig.kleur]:g?g[2]:'#f3e2b0',k=kies.includes(i);
     o+=`<g class="vk${k?' kies':''}" ${k?`data-v="${i}" role="button" aria-label="Leg mijn bij ${e}"`:''}><rect x="${x-17}" y="${y-17}" width="34" height="34" rx="8" fill="${fill}" stroke="${g?g[2]:'#b07a00'}" stroke-width="2" opacity="${eig||!g?1:.55}"/>`;
     if(KIND[i])o+=`<text x="${x}" y="${y+5}" style="fill:#3d2a10">${KIND[i]==='Thuishaven'?'⚓':KIND[i]==='Schatkist'?'$':KIND[i]==='Storm'?'⚡':'M'}</text>`;
+    if(eig&&v.niveau)o+=`<text x="${x}" y="${y+5}" style="font-size:15px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#0008;stroke-width:3px">${v.niveau===2?'F':'H'}</text>`;
+    if(v.geplunderd){const pl=S.spelers.find(p=>p.pid===v.geplunderd);if(pl)o+=`<circle cx="${x+15}" cy="${y-15}" r="8" fill="#1d1d22" stroke="${KC[pl.kleur]}" stroke-width="3"/>`;}
     if(bom.includes(i))o+=`<circle cx="${x}" cy="${y}" r="9" fill="#1d2228" stroke="#fff" stroke-width="2"/>`;
     o+='</g>';}
   return o+'</svg>';}
@@ -361,6 +399,22 @@ $('b-gooi').addEventListener('click',()=>{$('b-gooi').disabled=true;stuur({type:
 $('b-leider').addEventListener('click',()=>{leiderOpen=true;render();});
 $('b-leider2').addEventListener('click',()=>{leiderOpen=true;render();});
 $('b-leider-dicht').addEventListener('click',()=>{leiderOpen=false;render();});
+let overzichtOpen=false;
+$('b-overzicht').addEventListener('click',()=>{overzichtOpen=true;render();});
+$('s-overzicht').addEventListener('click',e=>{if(e.target===$('s-overzicht')||e.target.closest('[data-dicht]')){overzichtOpen=false;render();}});
+// Overzicht: kaart van het bord plus per kapitein hoeveel vakjes bij elk eiland
+function overzichtHTML(){
+  const eil=Object.keys(GROEP),rij=p=>{const tel=eil.map(e=>S.vakjes.filter((v,i)=>v.eigenaar===p.pid&&eilandVan(i)===e).length);
+    const geb=S.vakjes.filter(v=>v.eigenaar===p.pid&&v.niveau).length;
+    return `<tr><td><i style="--k:${KC[p.kleur]}"></i>${esc(p.naam)}${p.pid===pid?' (jij)':''}</td>${tel.map(n=>`<td class="${n>=3&&S.niveau>=2?'heer':''}">${n||'–'}${n>=3&&S.niveau>=2?' ★':''}</td>`).join('')}<td><b>${tel.reduce((a,b)=>a+b,0)}</b></td>${S.niveau>=2?`<td>${geb||'–'}</td>`:''}</tr>`;};
+  const vrij=eil.map(e=>S.vakjes.filter((v,i)=>!v.eigenaar&&eilandVan(i)===e).length);
+  return `<div class="box"><div class="leider-kop"><h2>Wie heeft welke vakjes?</h2><button type="button" data-dicht>Sluiten</button></div>
+    <div class="ovz"><div class="kaartje">${kaartSVG([],(S.ik&&S.ik.mijnen)||[])}</div><div>
+    <table><tr><th></th>${eil.map(e=>`<th><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${GROEP[e][2]}"></i><small>${e.replace('eiland','')}</small></th>`).join('')}<th>Totaal</th>${S.niveau>=2?'<th><small>Havens en forts</small></th>':''}</tr>
+    ${S.spelers.map(rij).join('')}<tr><td style="opacity:.8">Nog vrij</td>${vrij.map(n=>`<td style="opacity:.8">${n}</td>`).join('')}<td style="opacity:.8">${vrij.reduce((a,b)=>a+b,0)}</td>${S.niveau>=2?'<td></td>':''}</tr></table>
+    <p class="legenda">Elk vakje heeft de kleur van de eigenaar; vrije vakjes de kleur van het eiland.${S.niveau>=2?' H = haven, F = fort. ★ = Eilandheer (3 vakjes bij één eiland). Een zwart rondje met een gekleurde rand = geplunderd door die kapitein.':''}${S.ik&&S.ik.mijnen&&S.ik.mijnen.length?' Het zwarte rondje met witte rand is jouw geheime mijn.':''}</p>
+    </div></div></div>`;
+}
 $('leider-ov').addEventListener('click',e=>{if(e.target===$('leider-ov')){leiderOpen=false;render();}});
 let leiderOpen=false;
 $('s-keuze').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -385,7 +439,7 @@ const ik=()=>S&&S.spelers.find(p=>p.pid===pid);
 const ikGooiSlag=()=>!!(S&&S.slag&&S.slag.stap==='gooien'&&[S.slag.aanvaller,S.slag.verdediger].includes(pid)&&!S.slag.worp[pid]);
 const bezig=()=>S&&(Date.now()/1000+skew)<S.bezigTot-.25;
 let timer=null;
-function show(id){for(const v of ['v-join','v-lobby','v-spel','v-kraken','v-einde'])$(v).hidden=v!==id;$('v-spel2').hidden=id!=='v-spel';}
+function show(id){if(id!=='v-spel'){overzichtOpen=false;$('s-overzicht').hidden=true;}for(const v of ['v-join','v-lobby','v-spel','v-kraken','v-einde'])$(v).hidden=v!==id;$('v-spel2').hidden=id!=='v-spel';}
 function render(){
   if(!S)return;
   const me=ik();
@@ -493,6 +547,7 @@ function render(){
     kaarten.map(k=>`<div class="card" ${['wind','mijn'].includes(k.id)?`data-kaart="${k.id}" role="button" tabindex="0"`:''}><i style="background:${KAART[k.id][0]}"></i><b>${esc(k.naam)}</b><span>${KAART[k.id][1]}${['wind','mijn'].includes(k.id)&&magBeurt?'. Tik om te gebruiken.':''}</span></div>`).join('')+
     (mijnen.length?`<div class="card"><i style="background:#39424d"></i><b>Jouw mijnen</b><span>Geheim bij ${[...new Set(mijnen.map(eilandVan))].join(' en ')}</span></div>`:'');
   lijst('s-anderen',true);
+  $('s-overzicht').hidden=!overzichtOpen;if(overzichtOpen)$('s-overzicht').innerHTML=overzichtHTML();
   clearTimeout(timer);if(wacht)timer=setTimeout(render,Math.max(100,(S.bezigTot-.25-(Date.now()/1000+skew))*1000+50));
 }
 
