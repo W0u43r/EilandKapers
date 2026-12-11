@@ -476,7 +476,7 @@ function render(){
     $('b-join').textContent=me?'Opslaan':'Aan boord!';
     return;
   }
-  const lijst=(el,metStats)=>{$(el).innerHTML=S.spelers.filter(p=>metStats?p.pid!==pid:true).map(p=>`<div class="${S.beurt===p.pid?'beurt':''}" style="--k:${KC[p.kleur]}"><i></i><b>${esc(p.naam)}${p.pid===pid?' (jij)':''}</b><span>${metStats?`★ ${p.sterren} · ${p.goud} goud`:(p.online?'':'niet verbonden')}</span></div>`).join('');};
+  const lijst=(el,metStats)=>{$(el).innerHTML=S.spelers.filter(p=>metStats?p.pid!==pid:true).map(p=>`<div class="${S.beurt===p.pid&&!bezig()?'beurt':''}" style="--k:${KC[p.kleur]}"><i></i><b>${esc(p.naam)}${p.pid===pid?' (jij)':''}</b><span>${metStats?`★ ${p.sterren} · ${p.goud} goud`:(p.online?'':'niet verbonden')}</span></div>`).join('');};
   if(S.fase==='lobby'){
     show('v-lobby');$('l-naam').textContent=me.naam;lijst('l-spelers',false);
     const host=S.ik&&S.ik.host;$('l-host').hidden=!host;
@@ -523,9 +523,9 @@ function render(){
   const kiesPlek=ikVecht&&sl.stap==='raden'&&!gekozen,gooiSlag=ikGooiSlag();
   let t;
   if(sl){const tegen=naamVan(ikAanval?sl.verdediger:sl.aanvaller),rest=Math.max(0,Math.ceil(sl.tot-(Date.now()/1000+skew))),nog=rest?` (nog ${rest} s)`:'';
-    const bw=sl.raad&&(sl.raad==='a'?sl.aanvaller:sl.verdediger),bonus=bw?(bw===pid?' Jij kreeg +2 voor de plek.':` ${naamVan(bw)} kreeg +2 voor de plek.`):'';
-    if(kiesPlek)t=ikAanval?`Zeeslag tegen ${tegen}! Kies in het geheim waar je aanvalt. Raadt ${tegen} het goed, dan krijgt ${tegen} +2. Raadt ${tegen} het fout, dan krijg jij +2.${nog}`
-      :`${tegen} valt je aan! Kies in het geheim waar je verdedigt. Raad je goed waar de aanval komt, dan krijg jij +2. Anders krijgt ${tegen} +2.${nog}`;
+    const bw=sl.raad&&(sl.raad==='a'?sl.aanvaller:sl.verdediger),pb=sl.raad==='a'?1:2,bonus=bw?(bw===pid?` Jij kreeg +${pb} voor de plek.`:` ${naamVan(bw)} kreeg +${pb} voor de plek.`):'';
+    if(kiesPlek)t=ikAanval?`Zeeslag tegen ${tegen}! Kies in het geheim waar je aanvalt. Raadt ${tegen} het goed, dan krijgt ${tegen} +2. Raadt ${tegen} het fout, dan krijg jij +1.${nog}`
+      :`${tegen} valt je aan! Kies in het geheim waar je verdedigt. Raad je goed waar de aanval komt, dan krijg jij +2. Anders krijgt ${tegen} +1.${nog}`;
     else if(ikVecht&&sl.stap==='raden')t=`Je koos ${PLEK[gekozen].toLowerCase()}. Wachten op ${tegen}…`;
     else if(gooiSlag)t=`Gooi voor de zeeslag tegen ${tegen}!${bonus} Wie hoger uitkomt, wint.${nog}`;
     else if(ikVecht)t=`Je gooide ${sl.worp[pid]}. Wachten op ${tegen}…`;
@@ -533,7 +533,7 @@ function render(){
   else if(mijnBeurt&&wacht)t='Kijk naar de tv…';
   else if(mijnBeurt&&keuze)t=keuze.tekst;
   else if(mijnBeurt)t=S.ik.herworpMag?'Jij bent aan de beurt! Jij mag deze beurt één keer opnieuw gooien.':'Jij bent aan de beurt, kapitein!';
-  else if(wacht)t=`${beurtNaam} is aan de beurt. Kijk naar de tv…`;
+  else if(wacht)t='Kijk naar de tv…';
   else t=`${beurtNaam} is aan de beurt. ${S.tekst||''}`;
   $('s-msg').textContent=t;$('s-msg').classList.toggle('mijn',(mijnBeurt&&!wacht&&!sl)||kiesPlek||gooiSlag);
   const toonKeuze=kiesPlek||(!sl&&mijnBeurt&&!wacht&&keuze&&S.fase==='keuze');

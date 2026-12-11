@@ -49,7 +49,8 @@ KAARTEN = [  # id, naam, uitleg, gewicht
 ]
 BEWAARKAARTEN = {'wind': 'Gunstige wind', 'kogel': 'Kanonskogel', 'mijn': 'Zeemijn'}
 # Zeeslag (Kapitein): raad waar de aanval komt. De aanvaller kiest in het geheim waar hij
-# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, anders aanvaller +2.
+# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, anders aanvaller +1
+# (zo wint de aanvaller ongeveer 44% van de gevechten, net als zonder raden 42%).
 PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
@@ -169,7 +170,7 @@ class Spel:
     def melding(self, tekst):
         # de tv laat elke melding even staan om te lezen (zie LEES in tv.html); zo lang wacht het spel ook
         if tekst and tekst != self.tekst:
-            self.bezig_tot = max(self.bezig_tot, time.time()) + (1200 + 60 * len(tekst)) / 1000.0 * 0.8
+            self.bezig_tot = max(self.bezig_tot, time.time()) + (1200 + 60 * len(tekst)) / 1000.0
         self.tekst = tekst
 
     def info(self, p, tekst, duur=2200):
@@ -727,7 +728,7 @@ class Spel:
         if t['raad'] == 'd':
             self.melding(f"{d['naam']} raadt goed: de aanval komt aan de {PLEKKEN[ka].lower()}! {d['naam']} krijgt +2. Gooi allebei!")
         else:
-            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. {a['naam']} krijgt +2. Gooi allebei!")
+            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. {a['naam']} krijgt +1. Gooi allebei!")
         self.zet_wekker()
 
     def slag_gooi(self, p):
@@ -783,7 +784,7 @@ class Spel:
         elif q['bemanning'] > p['bemanning']:
             plus_d.append(('Meer bemanning', 1))
         if raad == 'a':
-            plus_a.append(('Goed aangevallen', 2))
+            plus_a.append(('Goed aangevallen', 1))
         elif raad == 'd':
             plus_d.append(('Goed geraden', 2))
         ta = a + sum(n for _, n in plus_a)
@@ -817,14 +818,20 @@ class Spel:
                 t += ' Premie op de koploper: +1 ster!'
                 gevolgen.append(f"{p['naam']} versloeg de koploper: +1 ster")
         else:
+            overloper = p['bemanning'] >= 1
             p['bemanning'] = max(0, p['bemanning'] - 1)
+            if overloper:  # het bemanningslid loopt over naar de winnaar
+                q['bemanning'] = min(8, q['bemanning'] + 1)
             uitkomst = 'verloren'
             b = min(self.tol(i), p['goud'])
             p['goud'] -= b
             q['goud'] += b
             buit = b
-            t = f"{q['naam']} slaat de aanval af! {p['naam']} verliest 1 bemanningslid en betaalt {b} tol."
-            gevolgen.append(f"{p['naam']} verliest 1 bemanningslid")
+            if overloper:
+                t = f"{q['naam']} slaat de aanval af! Een matroos van {p['naam']} gaat over naar {q['naam']}, en {p['naam']} betaalt {b} tol."
+                gevolgen.append(f"1 matroos van {p['naam']} gaat over naar {q['naam']}")
+            else:
+                t = f"{q['naam']} slaat de aanval af! {p['naam']} betaalt {b} tol."
             gevolgen.append(f"{p['naam']} betaalt toch {b} tol aan {q['naam']}")
             if ta == td:
                 gevolgen.insert(0, 'Gelijk: de verdediger wint')

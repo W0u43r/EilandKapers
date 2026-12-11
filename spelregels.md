@@ -68,7 +68,7 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
 
 1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad of iPhone een plek op het schip: **voorkant**, **midden** of **achterkant**.
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
-   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+2**.
+   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+1**. Zo heeft de aanvaller ongeveer evenveel kans als zonder raden.
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
 2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
 3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** voor een Kanonskogel.
@@ -79,7 +79,7 @@ Wat er gebeurt:
 
 - Eerste overwinning op een vakje: je **plundert** (je pakt 2× de basistol). Er komt een **doodskop** in jouw kleur op het vakje.
 - Win je **bij een latere beurt** nog een keer op dat vakje: je **verovert** het. Een fort wordt dan een haven, een haven wordt weer gewoon water.
-- Verlies je: je raakt 1 bemanningslid kwijt en betaalt toch de tol.
+- Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 8 hebben) en je betaalt toch de tol.
 - Je mag **altijd** aanvallen als je op het water van een ander landt, ook zonder bemanning en ook als je die speler net al aanviel.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
 
