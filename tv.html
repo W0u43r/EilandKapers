@@ -526,7 +526,9 @@ function tekstBord(tekst,rand,bg,fg,breed){const k=[tekst,rand,bg,fg].join('|');
     x.fillStyle=fg||'#3d2a10';let fs=64;x.font=`bold ${fs}px "Arial Rounded MT Bold", Fredoka, system-ui, sans-serif`;while(x.measureText(tekst).width>w-40&&fs>30){fs-=4;x.font=`bold ${fs}px "Arial Rounded MT Bold", Fredoka, system-ui, sans-serif`;}
     x.textAlign='center';x.textBaseline='middle';x.fillText(tekst,w/2,h/2+3);});
   return bordCache[k];}
-function zetBord(par,tex,y,sc){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,fog:false,depthTest:false}));const a=tex.image.width/tex.image.height;sp.scale.set(sc*a,sc,1);sp.position.set(0,y,0);sp.renderOrder=5;par.add(sp);return sp;}
+// TS: hoe groot de bordjes en prijzen bij de vakjes zijn (op het tafelbord is meer ruimte)
+const TS=VK?1.8:1.3;
+function zetBord(par,tex,y,sc){sc*=TS;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,fog:false,depthTest:false}));const a=tex.image.width/tex.image.height;sp.scale.set(sc*a,sc,1);sp.position.set(0,y,0);sp.renderOrder=5;par.add(sp);return sp;}
 const SPECBORD={haven:['Thuishaven +100','#ffb21f',1.0,.4,520],schat:['Schatkist','#b07a00',1.1,.34],storm:['Storm','#5b6286',1.4,.34],markt:['Markt','#3c9a3c',1.05,.34]};
 tiles.forEach(t=>{const b=SPECBORD[t.kind];if(b)zetBord(t.g,tekstBord(b[0],b[1],null,null,b[4]),b[2]+(t.kind==='haven'?.45:0),b[3]);});
 if(!VK)tiles[0].g.scale.setScalar(1.3);
@@ -883,7 +885,7 @@ tiles.forEach((t,i)=>{
   mk(RoundedBoxGeometryOr(t.w-.04,.06,t.d-.04),M(EIL[n].col,{roughness:.5}),0,.1,0,t.g);
   if(VK)mk(RoundedBoxGeometryOr(t.w-.22,.1,.5),M(EIL[n].col,{roughness:.5}),0,.17,t.d/2-.11-.25,t.g);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bordTex[n],transparent:true,fog:false}));
-  sp.scale.set(.56,.315,1);sp.position.set(0,.42,0);sp.renderOrder=3;t.g.add(sp);t.bord=sp;
+  sp.scale.set(.56*TS,.315*TS,1);sp.position.set(0,.42+.1*(TS-1),0);sp.renderOrder=3;t.g.add(sp);t.bord=sp;
 });
 lbls.forEach(l=>{const e=EIL[l.e.textContent];if(e){l.e.style.background=e.css;l.e.style.color='#fff';l.e.style.boxShadow='0 3px 0 rgba(0,0,0,.25)';}});
 function dropFlag(i){const t=tiles[i];if(!t.fg)return;for(let k=flags.length-1;k>=0;k--)if(flags[k].m.parent===t.fg)flags.splice(k,1);t.g.remove(t.fg);t.fg=null;}
