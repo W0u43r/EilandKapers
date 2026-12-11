@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0a5f82">
+<meta name="theme-color" content="#1aa3c9">
 <title>Eilandkapers – kapitein</title>
 <link rel="manifest" href="/manifest-speler.json">
 <link rel="apple-touch-icon" href="/icoon/ipad-180.png">
@@ -20,6 +20,9 @@
 :root{color-scheme:light;--sun:#ffd23f;--c:#ffd23f}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%}
+html{background:#1aa3c9}
+/* Dichte strook achter de klok en batterij, zodat de pagina daar niet doorheen schijnt bij scrollen. */
+body::before{content:"";position:fixed;z-index:100;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#1aa3c9;pointer-events:none}
 body{font:18px/1.4 Fredoka,system-ui,sans-serif;color:#fff;background:linear-gradient(170deg,#1aa3c9,#0a5f82 55%,#08506e) fixed;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .app{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));display:grid;gap:14px}
 .logo{margin:6px 0 0;text-align:center;font-weight:700;font-size:44px;line-height:1;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}

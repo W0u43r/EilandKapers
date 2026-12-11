@@ -5,8 +5,8 @@
   "scope": "/",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#0a5f82",
-  "theme_color": "#0a5f82",
+  "background_color": "#1aa3c9",
+  "theme_color": "#1aa3c9",
   "icons": [
     {"src": "/icoon/ipad-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "/icoon/ipad-512.png", "sizes": "512x512", "type": "image/png"}
