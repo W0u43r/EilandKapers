@@ -76,7 +76,7 @@ MISSIES = [
 ]
 DUUR = {  # milliseconden die de tv nodig heeft voor een animatie
     'beurt': 700, 'worp': 1150, 'stap': 280, 'goud': 800, 'koop': 800, 'bouw': 900,
-    'tol': 1000, 'zeeslag': 2000, 'raden': 2400, 'slagworp': 1100, 'mijn': 1800, 'slag': 4200, 'kaart': 1500, 'storm': 1300, 'markt': 800, 'missie': 1500,
+    'tol': 1000, 'zeeslag': 2000, 'raden': 2400, 'slagworp': 1100, 'mijn': 1800, 'slag': 4200, 'kaart': 2900, 'storm': 1300, 'markt': 800, 'missie': 1500,
     'kraken': 3400, 'krakenuitslag': 5500, 'einde': 1500, 'tekst': 900,
 }
 
@@ -167,6 +167,9 @@ class Spel:
         self.bezig_tot = max(self.bezig_tot, time.time()) + d / 1000.0
 
     def melding(self, tekst):
+        # de tv laat elke melding even staan om te lezen (zie LEES in tv.html); zo lang wacht het spel ook
+        if tekst and tekst != self.tekst:
+            self.bezig_tot = max(self.bezig_tot, time.time()) + (1200 + 60 * len(tekst)) / 1000.0 * 0.8
         self.tekst = tekst
 
     def info(self, p, tekst, duur=2200):
@@ -825,7 +828,7 @@ class Spel:
             gevolgen.append(f"{p['naam']} betaalt toch {b} tol aan {q['naam']}")
             if ta == td:
                 gevolgen.insert(0, 'Gelijk: de verdediger wint')
-        self.ev('slag', duur=DUUR['slag'] + 700 * len(gevolgen), aanvaller=p['pid'], verdediger=q['pid'], vakje=i,
+        self.ev('slag', duur=DUUR['slag'] + 1300 * len(gevolgen), aanvaller=p['pid'], verdediger=q['pid'], vakje=i,
                 a=a, d=d, plus_a=plus_a, plus_d=plus_d, totaal_a=ta, totaal_d=td,
                 a_plek=a_plek, d_plek=d_plek, uitkomst=uitkomst, buit=buit, gevolgen=gevolgen,
                 premie=was_koploper and uitkomst != 'verloren')
@@ -892,7 +895,7 @@ class Spel:
         for p in self.spelers:
             p['bemanning'] -= inzet.get(p['pid'], 0)
         # de tv laat het gevecht zien: per kapitein die meedoet een aanval, daarna de afloop
-        duur = 7000 + (1200 if any(not inzet.get(p['pid']) for p in self.spelers) else 0) + sum(3400 + 260 * min(n, 6) for n in inzet.values() if n > 0)
+        duur = 9000 + (1200 if any(not inzet.get(p['pid']) for p in self.spelers) else 0) + sum(3400 + 260 * min(n, 6) for n in inzet.values() if n > 0)
         self.ev('krakenuitslag', duur=duur, totaal=totaal, sterkte=self.kraken['sterkte'], gewonnen=gewonnen, inzet=inzet)
         self.eindtelling()
 

@@ -47,7 +47,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .flt.neg{color:#ff6b6b;text-shadow:-2px -2px 0 #6a0f0f,2px -2px 0 #6a0f0f,-2px 2px 0 #6a0f0f,2px 2px 0 #6a0f0f,0 3px 0 #6a0f0f}
 @keyframes flt{0%{opacity:0;margin-top:14px}15%{opacity:1}100%{opacity:0;margin-top:-54px}}
 .ban{z-index:5;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:700;font-size:4.6rem;line-height:1;color:#fff;white-space:nowrap;opacity:0;text-shadow:-3px -3px 0 var(--bc,#4a1a7a),3px -3px 0 var(--bc,#4a1a7a),-3px 3px 0 var(--bc,#4a1a7a),3px 3px 0 var(--bc,#4a1a7a),0 6px 0 var(--bc,#4a1a7a),0 12px 30px rgba(0,0,0,.4)}
-.ban.on{animation:ban 2.3s ease-out forwards}
+.ban.on{animation:ban 3s ease-out forwards}
 .ban.klein{font-size:3rem}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
 .ov{z-index:2;position:absolute;inset:0;display:none;place-items:center;background:rgba(5,35,50,.42);pointer-events:auto}
@@ -802,7 +802,9 @@ const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800',roze:'
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc83a" stroke="#b07a00" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#b07a00" stroke-width="1.5"/></svg>';
 const CREW='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#33505b"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="#33505b"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const msg=t=>{$('msg').textContent=t;};
+// Leestijd: elke melding blijft minstens 1,2 s plus 60 ms per letter staan voordat het volgende gebeurt.
+let leesTot=0;const LEES=t=>1200+String(t||'').length*60;
+const msg=t=>{if($('msg').textContent!==t)leesTot=Math.max(leesTot,performance.now()+LEES(t));$('msg').textContent=t;};
 function banner(txt,col,klein){const el=$('ban');el.textContent=txt;el.style.setProperty('--bc',col||'#4a1a7a');el.classList.toggle('klein',!!klein);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
 function nearIsland(i){const t=tiles[i];let best=ISL[0],bd=1e9;for(const s of ISL){const d=Math.hypot(s.x-t.x,s.z-t.z);if(d<bd){bd=d;best=s;}}return best;}
 
@@ -1130,7 +1132,7 @@ async function battle(e,s){
   const uit=$('sl-uit');uit.classList.add('on');
   const kop=`${e.totaal_a} tegen ${e.totaal_d}: ${wint?A.naam+' wint!':D.naam+' houdt stand!'}`;
   uit.innerHTML=`<li>${esc(kop)}</li>`;msg(kop);await wait(900);
-  for(const g of e.gevolgen){uit.insertAdjacentHTML('beforeend',`<li>• ${esc(g)}</li>`);await wait(700);}
+  for(const g of e.gevolgen){uit.insertAdjacentHTML('beforeend',`<li>• ${esc(g)}</li>`);await wait(1300);}
   await wait(1300);$('slag').classList.remove('on');uit.classList.remove('on');slagUI=null;
 }
 const KAARTKLEUR={munten:'#ffb21f',buit:'#ffb21f',matroos:'#3f7cff',wind:'#3ccf6e',kogel:'#ff4b4b',kaart:'#ffb21f',lek:'#7a8a99'};
@@ -1171,7 +1173,7 @@ async function handle(e,s){
   case 'slag':$('tp').classList.remove('on');await battle(e,s);break;
   case 'kaart':{const p=P(s,e.pid),pos=tilePos(e.vakje);speel('schat');banner('Schatkist!','#6b3206');
     $('ki').style.background=KAARTKLEUR[e.kaart]||'#ffb21f';$('kn').textContent=e.naam;$('ku').textContent=e.uitleg;$('kaart').classList.add('on');
-    if(['munten','buit'].includes(e.kaart))burst(pos,12);msg(`${p.naam} vindt: ${e.naam} (${e.uitleg}).`);await wait(1400);$('kaart').classList.remove('on');break;}
+    if(['munten','buit'].includes(e.kaart))burst(pos,12);msg(`${p.naam} vindt: ${e.naam} (${e.uitleg}).`);await wait(2800);$('kaart').classList.remove('on');break;}
   case 'storm':{const pos=tilePos(e.vakje);speel('storm');shake=1.3;puff(V(pos.x,1.2,pos.z),0x4d5370,9,.8);banner('Storm!','#2a3050');msg(`${P(s,e.pid).naam} ${e.tekst}.`);float(e.tekst.includes('bemanning')?'-1 bemanning':'-40',shipPos(e.pid),true);await wait(1200);break;}
   case 'markt':{speel('munt',4);msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(700);break;}
   case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+2 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft een geheime missie gehaald: ${e.tekst||''}. +2 sterren!`);await wait(1400);break;}
@@ -1185,7 +1187,7 @@ async function handle(e,s){
       for(let k=0;k<4;k++){krSlam.k=k;await tween(220,q=>krSlam.v=1.1*Math.sin(Math.PI*q));shake=1;}
       for(const p of s.spelers){float('-50',shipPos(p.pid),true);muntNaar(shipPos(p.pid),V(kg.position.x,1.4,kg.position.z));}speel('munt',6);
       msg(`Samen ${e.totaal} bemanning tegen kracht ${e.sterkte}: te weinig! De kraken steelt van iedereen 50 goud.`);}
-    await wait(2600);$('kf').classList.remove('on');speel('krakenWeg');await krakenDown();stilMuziek(false);break;}
+    await wait(4500);$('kf').classList.remove('on');speel('krakenWeg');await krakenDown();stilMuziek(false);break;}
   case 'einde':{const p=P(s,e.winnaar);stilMuziek(false);await eindtelling(e,s);speel('fanfare');setTimeout(()=>speel('munt',12),900);home();banner(`${p.naam} wint!`,KCSS[p.kleur]);for(let k=0;k<3;k++)setTimeout(()=>burst(V(RAFT.x,.8,RAFT.z),20),k*350);await wait(1600);break;}
   case 'tekst':break;
   }
@@ -1195,7 +1197,7 @@ async function pump(){
   if(pumping)return;pumping=true;
   while(Q.length){
     const d=Q.shift(),ep=epoch;
-    for(const e of d.events){try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
+    for(const e of d.events){const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
     if(ep===epoch)apply(d.staat);
   }
   pumping=false;
