@@ -167,6 +167,12 @@ class Spel:
         d = DUUR.get(soort, 900) if duur is None else duur
         self.bezig_tot = max(self.bezig_tot, time.time()) + d / 1000.0
 
+    def sterstand(self):
+        # stand direct na een zeeslag, zodat de tv meteen kan laten zien wie sterren wint of verliest
+        return {'sterren': {p['pid']: self.sterren(p) for p in self.spelers},
+                'missies': {p['pid']: sum(1 for m in p['missies'] if m['klaar']) for p in self.spelers},
+                'vakjes': [{'eigenaar': v['eigenaar'], 'niveau': v['niveau']} for v in self.vakjes]}
+
     def melding(self, tekst):
         # de tv laat elke melding even staan om te lezen (zie LEES in tv.html); zo lang wacht het spel ook
         if tekst and tekst != self.tekst:
@@ -838,7 +844,7 @@ class Spel:
         self.ev('slag', duur=DUUR['slag'] + 1300 * len(gevolgen), aanvaller=p['pid'], verdediger=q['pid'], vakje=i,
                 a=a, d=d, plus_a=plus_a, plus_d=plus_d, totaal_a=ta, totaal_d=td,
                 a_plek=a_plek, d_plek=d_plek, uitkomst=uitkomst, buit=buit, gevolgen=gevolgen,
-                premie=was_koploper and uitkomst != 'verloren')
+                premie=was_koploper and uitkomst != 'verloren', stand=self.sterstand())
         self.melding(t)
         return self.einde_beurt()
 

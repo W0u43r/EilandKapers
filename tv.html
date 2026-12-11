@@ -46,7 +46,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .flt{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:2rem;line-height:1;color:var(--sun);white-space:nowrap;text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 3px 0 #6b3206;animation:flt 1.7s ease-out forwards}
 .flt.neg{color:#ff6b6b;text-shadow:-2px -2px 0 #6a0f0f,2px -2px 0 #6a0f0f,-2px 2px 0 #6a0f0f,2px 2px 0 #6a0f0f,0 3px 0 #6a0f0f}
 .sterfx{position:absolute;z-index:6;transform:translate(-100%,-50%);font-weight:700;font-size:2.2rem;line-height:1;padding:.35rem .8rem;border-radius:999px;color:#fff;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25);animation:sterfx 3.6s ease-out forwards;pointer-events:none}
-.sterfx.min{background:#d62b2b}.sterfx.plus{background:#2a9d4e;font-size:1.6rem}
+.sterfx.min{background:#d62b2b;text-align:left;white-space:normal;width:max-content;max-width:22rem;border-radius:1rem;animation-duration:6.5s}
+.sterfx small{display:block;font-size:1.05rem;font-weight:600;line-height:1.35;margin-top:.3rem}.sterfx.plus{background:#2a9d4e;font-size:1.6rem}
 .pc.sterweg{animation:sterweg .5s ease-in-out 4}
 @keyframes sterfx{0%{opacity:0;margin-left:30px}10%{opacity:1;margin-left:-6px}20%{margin-left:0}80%{opacity:1}100%{opacity:0}}
 @keyframes sterweg{0%,100%{background:rgba(255,255,255,.93)}50%{background:#ffb3b3}}
@@ -645,6 +646,7 @@ const HOME=VK?V(1.3,0,.9):V(.3,0,.4),HDIST=VK?27:23;let userAz=0,el=.82,dist=HDI
 // De camera blijft altijd zo ver weg dat het hele bord in beeld is; hij schuift alleen een klein stukje naar de actie toe.
 const focus=(v,d)=>{tgtGoal.copy(HOME).lerp(V(v.x,0,v.z),.1);tgtGoal.y=0;distGoal=HDIST;};
 const home=()=>focus(HOME,HDIST);
+if(location.hash.includes('debug'))window.__cam=(x,z,d)=>{tgtGoal.set(x,0,z);distGoal=d;}; // alleen om te testen
 let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,az:userAz};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
 cv.addEventListener('pointermove',e=>{if(drag)userAz=drag.az-(e.clientX-drag.x)*.006;});
@@ -858,22 +860,41 @@ tiles.forEach((t,i)=>{
 });
 lbls.forEach(l=>{const e=EIL[l.e.textContent];if(e){l.e.style.background=e.css;l.e.style.color='#fff';l.e.style.boxShadow='0 3px 0 rgba(0,0,0,.25)';}});
 function dropFlag(i){const t=tiles[i];if(!t.fg)return;for(let k=flags.length-1;k>=0;k--)if(flags[k].m.parent===t.fg)flags.splice(k,1);t.g.remove(t.fg);t.fg=null;}
+// Haven: steiger met een wit pakhuisje met een pannendak.
+// Fort: steiger met een stenen toren met kantelen en een vlag van de eigenaar.
+const dakM={},dak=c=>dakM[c]||(dakM[c]=M(PC[c]||0x8a4a2a,{roughness:.6}));
+const muurM=new THREE.MeshStandardMaterial({map:WOODL,color:L(0xfff2dc),roughness:.85}),fortM=M(0xc9c3b8,{roughness:.9}),pannenM=M(0xb4452c,{roughness:.7});
 function build(i,niveau,anim){
-  const t=tiles[i];if(t.bg){t.g.remove(t.bg);t.bg=null;}t.niveau=niveau;if(!niveau)return;
-  const bg=new THREE.Group();bg.scale.setScalar(1.3);t.g.add(bg);t.bg=bg;
-  mk(new THREE.BoxGeometry(.56,.05,.24),pierM,-.18,.2,-.4,bg);
-  for(const x of [-.4,.04])mk(new THREE.CylinderGeometry(.03,.03,.3,8),barM,x,.1,-.5,bg);
-  mk(new THREE.CylinderGeometry(.09,.09,.18,14),barM,-.36,.31,-.38,bg);
-  if(niveau>=2){mk(new THREE.CylinderGeometry(.2,.24,.56,18),stoneM,.28,.42,-.28,bg);
-    for(let k=0;k<6;k++){const a=k/6*Math.PI*2;mk(new THREE.BoxGeometry(.08,.1,.08),stoneM,.28+Math.cos(a)*.19,.74,-.28+Math.sin(a)*.19,bg);}}
-  if(anim){bg.scale.setScalar(.01);tween(700,p=>bg.scale.setScalar(Math.max(.01,1.3*back(p))));puff(V(t.x,.5,t.z),0xe8dcc8,6,.45);}
+  const t=tiles[i];
+  if(t.bg){for(let k=flags.length-1;k>=0;k--)if(flags[k].m.parent===t.bgVlag)flags.splice(k,1);t.g.remove(t.bg);t.bg=null;t.bgVlag=null;}
+  t.niveau=niveau;t.bgOwner=t.owner;if(!niveau)return;
+  const sc=VK?1.9:1.3,bg=new THREE.Group();bg.position.y=.15;bg.scale.setScalar(sc);t.g.add(bg);t.bg=bg;
+  mk(new THREE.BoxGeometry(.56,.05,.2),pierM,-.12,.04,-.38,bg);
+  for(const x of [-.36,.1])mk(new THREE.CylinderGeometry(.025,.025,.14,8),barM,x,.02,-.46,bg);
+  mk(new THREE.CylinderGeometry(.07,.07,.14,14),barM,-.3,.13,-.36,bg);
+  const b=new THREE.Group();b.position.set(.08,0,-.05);bg.add(b);
+  if(niveau===1){
+    mk(new THREE.BoxGeometry(.44,.3,.34),muurM,0,.15,0,b);
+    const r=mk(new THREE.CylinderGeometry(.001,.33,.24,4,1),pannenM,0,.42,0,b);r.rotation.y=Math.PI/4;r.scale.set(1,1,.8);
+    mk(new THREE.BoxGeometry(.11,.17,.02),M(0x2e1a0c),0,.085,.175,b);
+    for(const x of [-.14,.14])mk(new THREE.BoxGeometry(.07,.07,.02),M(0xffd27a,{emissive:L(0xffb347),emissiveIntensity:.6}),x,.18,.175,b);
+  }else{
+    mk(new THREE.CylinderGeometry(.19,.23,.62,18),fortM,0,.31,0,b);
+    mk(new THREE.CylinderGeometry(.24,.2,.07,18),fortM,0,.65,0,b);
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;mk(new THREE.BoxGeometry(.07,.09,.07),fortM,Math.cos(a)*.21,.73,Math.sin(a)*.21,b);}
+    for(const [x,z] of [[-.3,.12],[.3,.12]])mk(new THREE.BoxGeometry(.3,.22,.08),fortM,x*.75,.11,z,b);
+    mk(new THREE.CylinderGeometry(.1,.1,.2,12,1,false,0,Math.PI),M(0x2e1a0c),0,.1,.2,b).rotation.y=-Math.PI/2;
+    mk(new THREE.CylinderGeometry(.015,.015,.5,8),M(0x4a3020),0,.93,0,b);
+    const vg=new THREE.Group();b.add(vg);t.bgVlag=vg;flag(vg,PC[t.owner]||0xffffff,.01,1.1,0,.3,.18);
+  }
+  if(anim){bg.scale.setScalar(.01);tween(700,p=>bg.scale.setScalar(Math.max(.01,sc*back(p))));puff(V(t.x,.5,t.z),0xe8dcc8,6,.45);}
 }
 const shG=new THREE.SphereGeometry(.78,28,14,0,Math.PI*2,0,Math.PI/2);
 const shM=new THREE.MeshStandardMaterial({color:0x9fe0ff,emissive:L(0x3aa0ff),emissiveIntensity:.6,transparent:true,opacity:.22,depthWrite:false,roughness:.2});
 function setShield(i,on){const t=tiles[i];if(on&&!t.sh){t.sh=new THREE.Mesh(shG,shM);t.sh.position.y=.1;t.g.add(t.sh);}else if(!on&&t.sh){t.g.remove(t.sh);t.sh=null;}}
 // Tolbordje op gekocht water: wat je moet betalen als je hier landt.
 function zetTolBord(i,tekst,kleur){const t=tiles[i];const k=tekst&&tekst+kleur;if(t.tolKey===k)return;t.tolKey=k;
-  if(t.tolBord){t.g.remove(t.tolBord);t.tolBord=null;}if(!tekst)return;t.tolBord=zetBord(t.g,tekstBord(tekst,kleur,null,null,tekst.length>8?400:300),1.2,.32);}
+  if(t.tolBord){t.g.remove(t.tolBord);t.tolBord=null;}if(!tekst)return;t.tolBord=zetBord(t.g,tekstBord(tekst,kleur,null,null,tekst.length>8?400:300),t.niveau?(VK?2.05:1.55):1.2,.32);}
 const plunderTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1d1d22';x.beginPath();x.arc(64,64,58,0,Math.PI*2);x.fill();
   x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(30,92);x.lineTo(98,40);x.moveTo(30,40);x.lineTo(98,92);x.stroke();
   x.fillStyle='#fff';x.beginPath();x.arc(64,52,24,0,Math.PI*2);x.fill();x.fillRect(50,62,28,18);
@@ -892,7 +913,7 @@ function setTile(i,owner,niveau,anim){
     if(owner)addFlag(i,anim);else dropFlag(i);
   }
   if(t.bord)t.bord.visible=!owner;
-  if(t.niveau!==niveau)build(i,niveau,anim);
+  if(t.niveau!==niveau||(niveau&&t.bgOwner!==owner))build(i,niveau,anim);
 }
 
 // schepen
@@ -1071,14 +1092,28 @@ function renderEinde(s){
 }
 // Sterren erbij of eraf: een gekleurd label naast het spelerskaartje; bij verlies ook een rood knipperend kaartje,
 // een rode tekst boven de boot en een korte titel.
-const vorigeSter={};
+const vorigeSter={},vorigeMis={};let vorigeVak=null;
+const heerVan=(vak,eil,niv)=>{if((niv||3)<2)return null;const tel={};const[a,b]=GROEP[eil];for(let i=a;i<=b;i++){const o=vak[i].eigenaar;if(o)tel[o]=(tel[o]||0)+1;}
+  for(const o in tel)if(tel[o]>=3)return o;return null;};
+// waarom iemand sterren kwijt is: vergelijk het bord van voor en na
+function verliesRedenen(pid,oud,nu,niv,mis){const r=[];if(!oud)return r;
+  oud.forEach((v,i)=>{const w=nu[i];
+    if(v.eigenaar===pid&&w.eigenaar!==pid){r.push(`Vakje bij ${eilVan(i)} veroverd (−1)`);if(v.niveau)r.push(`${v.niveau===2?'Fort':'Haven'} daar kwijt (−${v.niveau})`);}
+    else if(v.eigenaar!==pid&&w.eigenaar===pid){r.push(`Vakje bij ${eilVan(i)} erbij (+${1+w.niveau})`);}
+    else if(w.eigenaar===pid&&w.niveau>v.niveau)r.push(`${w.niveau===2?'Fort':'Haven'} gebouwd (+${w.niveau-v.niveau})`);});
+  for(const e in GROEP){const a=heerVan(oud,e,niv),b=heerVan(nu,e,niv);
+    if(a===pid&&b!==pid)r.push(`Geen Eilandheer meer van ${e} (−2)`);if(a!==pid&&b===pid)r.push(`Eilandheer van ${e} (+2)`);}
+  if(mis>0)r.push(`Geheime missie gehaald (+${2*mis})`);
+  return r;}
 function sterrenVeranderd(s){
+  const oudVak=vorigeVak;vorigeVak=s.vakjes.map(v=>({eigenaar:v.eigenaar,niveau:v.niveau}));
   if(s.fase==='lobby'){for(const k in vorigeSter)delete vorigeSter[k];return;}
   const kaarten=[...document.querySelectorAll('#pls .pc')];
-  s.spelers.forEach((p,k)=>{const o=vorigeSter[p.pid],n=p.sterren;vorigeSter[p.pid]=n;if(o==null||n===o)return;
+  s.spelers.forEach((p,k)=>{const o=vorigeSter[p.pid],n=p.sterren,mo=vorigeMis[p.pid];vorigeSter[p.pid]=n;vorigeMis[p.pid]=p.missiesKlaar||0;if(o==null||n===o)return;
     const kaart=kaarten[k],r=kaart&&kaart.getBoundingClientRect(),hr=$('hud').getBoundingClientRect(),d=Math.abs(n-o);
     if(r){const el=document.createElement('div');el.className='sterfx '+(n<o?'min':'plus');el.textContent=(n<o?'−':'+')+d+' ★';
-      el.style.left=(r.left-hr.left-10)+'px';el.style.top=(r.top-hr.top+r.height/2)+'px';$('hud').appendChild(el);setTimeout(()=>el.remove(),3700);}
+      if(n<o){const red=verliesRedenen(p.pid,oudVak,s.vakjes,s.niveau,(p.missiesKlaar||0)-(mo||0));if(red.length)el.innerHTML=`−${d} ★ <small>${red.map(esc).join('<br>')}</small>`;}
+      el.style.left=(r.left-hr.left-10)+'px';el.style.top=(r.top-hr.top+r.height/2)+'px';$('hud').appendChild(el);setTimeout(()=>el.remove(),6600);}
     if(n<o){if(kaart)kaart.classList.add('sterweg');float(`−${d} ster${d>1?'ren':''}`,shipPos(p.pid),true);speel('verloren');
       banner(`${p.naam} verliest ${d} ster${d>1?'ren':''}`,'#b3261e',true);}
   });
@@ -1190,7 +1225,8 @@ async function handle(e,s){
     banner('BOEM! Zeemijn!','#6a0f0f');
     if(e.man)float('-1 bemanning',sp,true);if(e.goud)setTimeout(()=>float('-'+e.goud+' goud',sp,true),e.man?1000:0);
     const L2=e.legger?P(s,e.legger).naam:null;msg(`${p.naam} vaart op een verstopte zeemijn${L2?' van '+L2:''}!`);await wait(1600);break;}
-  case 'slag':$('tp').classList.remove('on');await battle(e,s);break;
+  case 'slag':$('tp').classList.remove('on');await battle(e,s);
+    if(e.stand)sterrenVeranderd({fase:s.fase,niveau:s.niveau,vakjes:e.stand.vakjes,spelers:s.spelers.map(p=>Object.assign({},p,{sterren:e.stand.sterren[p.pid],missiesKlaar:e.stand.missies[p.pid]}))});break;
   case 'kaart':{const p=P(s,e.pid),pos=tilePos(e.vakje);speel('schat');banner('Schatkist!','#6b3206');
     $('ki').style.background=KAARTKLEUR[e.kaart]||'#ffb21f';$('kn').textContent=e.naam;$('ku').textContent=e.uitleg;$('kaart').classList.add('on');
     if(['munten','buit'].includes(e.kaart))burst(pos,12);msg(`${p.naam} vindt: ${e.naam} (${e.uitleg}).`);await wait(2800);$('kaart').classList.remove('on');break;}
