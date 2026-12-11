@@ -32,6 +32,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .pc{background:rgba(255,255,255,.93);border-radius:1rem;padding:.55rem .8rem .6rem;box-shadow:0 4px 0 rgba(0,0,0,.2);border-left:.55rem solid var(--c);transition:transform .25s}
 .pc.on{transform:translateX(-.7rem) scale(1.04);outline:3px solid var(--c)}
 .pc.off{opacity:.6}
+.pc .app{margin-left:auto;font-size:.7rem;font-weight:700;color:#7a8696;align-self:center}.pc.off .app{color:#d23b3b}
+.pls.veel .pc .app{display:none}
 .pls{z-index:3}
 .pls.veel{gap:.3rem;width:19rem}.pls.veel .pc{display:flex;align-items:center;gap:.5rem;padding:.25rem .7rem}.pls.veel .pn{flex:1;min-width:0;font-size:.95rem;white-space:nowrap;overflow:hidden}.pls.veel .ps{font-size:.95rem;margin:0}
 .pn{display:flex;align-items:center;gap:.45rem;font-size:1.15rem}
@@ -174,10 +176,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
     <div class="tl"><span class="mini">Eilandkapers</span><span class="pill" id="round">Wachten op kapiteins</span><button type="button" class="pill snd" id="snd" title="Geluid (M), muziek (N)">Geluid</button></div>
     <div class="pls" id="pls"></div>
     <div class="msgbar" id="msg" aria-live="polite">Het bord wordt klaargezet…</div>
-    <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je iPad of iPhone: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
+    <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je <span id="tpapp">iPad of iPhone</span>: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
     <div class="kp" id="bw"><b>Wie mag beginnen?</b><div class="rij" id="bw-rij"></div><p id="bw-p"></p></div>
     <div class="kp" id="kf"><b>Gevecht met de kraken</b><div class="kbar"><i id="kf-fill"></i><s id="kf-mark"></s><span id="kf-tekst"></span></div><p id="kf-p"></p></div>
-    <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Jullie hebben samen <b id="ksam" style="font-size:inherit">?</b> bemanning. Kies op je iPad of iPhone hoeveel je stuurt.<br>Bemanning die je houdt, geeft aan het eind 1 ster per 2.</p><ul class="ll" id="kl"></ul></div>
+    <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Jullie hebben samen <b id="ksam" style="font-size:inherit">?</b> bemanning. Kies op je <span class="appw">iPad of iPhone</span> hoeveel je stuurt.<br>Bemanning die je houdt, geeft aan het eind 1 ster per 2.</p><ul class="ll" id="kl"></ul></div>
     <div class="mid" id="slag"><div class="slag"><div class="kant" id="sa"></div><div class="vs">tegen</div><div class="kant" id="sd"></div></div><ul class="sl-uit" id="sl-uit"></ul></div>
     <div class="mid" id="kaart"><div class="kaart"><i id="ki"></i><small>Schatkist</small><b id="kn"></b><span id="ku"></span></div></div>
     <div class="ban" id="ban"></div>
@@ -1021,30 +1023,34 @@ function syncTime(s,ms){const t=timeFor(s);if(t!==timeGoal){timeGoal=t;setTime(t
 let state=null,qrUrl=null;
 const P=(s,pid)=>s.spelers.find(p=>p.pid===pid)||{naam:'?',kleur:'rood',pid};
 function dieHTML(n){return Array.from({length:9},(_,i)=>`<span class="${PIPS[n].includes(i)?'on':''}"></span>`).join('');}
+// Welk apparaat gebruikt iemand? Dan noemt de tv alleen dat.
+let APPS='iPad of iPhone';
+const appVan=p=>(p&&p.apparaat)||'iPad of iPhone';
+function appsVan(ps){const a=[];ps.forEach(p=>{if(!a.includes(appVan(p)))a.push(appVan(p));});return a.join(' of ')||'iPad of iPhone';}
 function renderPlayers(s){
   $('pls').classList.toggle('veel',s.spelers.length>4);
   $('pls').innerHTML=s.fase==='lobby'?'':s.spelers.map(p=>`<div class="pc${p.pid===s.beurt?' on':''}${p.online?'':' off'}" style="--c:${KCSS[p.kleur]}">
-    <div class="pn"><b>${esc(p.naam)}</b>${s.koploper===p.pid?'<em>Koploper</em>':''}</div>
+    <div class="pn"><b>${esc(p.naam)}</b>${s.koploper===p.pid?'<em>Koploper</em>':''}<span class="app">${p.online?esc(p.apparaat||''):'niet verbonden'}</span></div>
     <div class="ps"><span class="star">${STAR}${p.sterren}</span><span>${COIN}${p.goud}</span>${(s.niveau||3)>=2?`<span>${CREW}${p.bemanning}</span>`:''}</div></div>`).join('');
 }
 function renderLobby(s){
   $('lobby').classList.toggle('on',s.fase==='lobby');
   if(s.fase!=='lobby')return;
   if(s.url&&s.url!==qrUrl&&window.qrcode){qrUrl=s.url;const q=qrcode(0,'M');q.addData(s.url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true,alt:'QR-code naar '+s.url});$('url').textContent=s.url.replace('http://','');}
-  const li=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</li>`);
+  const li=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)}${p.apparaat?` <small style="opacity:.6;font-size:.7em">${esc(p.apparaat)}</small>`:''}</li>`);
   for(let k=s.spelers.length;k<6;k++)li.push('<li class="leeg">vrije plek</li>');
   $('ll').innerHTML=li.join('');
-  $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de iPad of iPhone.`;
+  $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de ${appVan(s.spelers[0])}.`;
 }
 // Spelregels op de tv, per niveau (1 Scheepsmaatje, 2 Stuurman, 3 Kapitein).
 // Het aantal pagina's moet overeenkomen met REGELS_PAGINAS in server.py.
 const EILANDTABEL=`<table><tr><th>Eiland</th><th>Prijs</th><th>Tol</th><th>Met haven</th><th>Met fort</th></tr><tr><td><span class="dot" style="background:#3fb34f"></span>Palmeiland</td><td>60</td><td>20</td><td>40</td><td>60</td></tr><tr><td><span class="dot" style="background:#8e5bd6"></span>Spookeiland</td><td>80</td><td>30</td><td>60</td><td>90</td></tr><tr><td><span class="dot" style="background:#ff6a2b"></span>Vulkaaneiland</td><td>100</td><td>40</td><td>80</td><td>120</td></tr><tr><td><span class="dot" style="background:#4fc3ee"></span>IJseiland</td><td>120</td><td>50</td><td>100</td><td>150</td></tr></table>`;
 function regelsVoor(n){
-  const doel=['Het doel',`<ul><li>Jullie zijn piratenkapiteins. Verzamel de meeste <b>sterren</b> voor de laatste ronde voorbij is.</li><li>Iedereen begint in de <b>Thuishaven</b> met <b>300 goud</b>${n>=2?' en <b>4 bemanningsleden</b>':''}.</li>${n>=2?'<li><b>Bemanning</b> heb je nodig om aan te vallen. Heb je meer bemanning dan je tegenstander, dan krijg je <b>+1</b> in de zeeslag. Aan het eind is elke 2 bemanning <b>1 ster</b> waard.</li><li>Iedereen heeft <b>2 geheime missies</b> op de eigen iPad of iPhone.</li>':''}<li>Niemand valt af: ook zonder goud speel je gewoon door.</li></ul>`];
-  const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je iPad of iPhone en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
+  const doel=['Het doel',`<ul><li>Jullie zijn piratenkapiteins. Verzamel de meeste <b>sterren</b> voor de laatste ronde voorbij is.</li><li>Iedereen begint in de <b>Thuishaven</b> met <b>300 goud</b>${n>=2?' en <b>4 bemanningsleden</b>':''}.</li>${n>=2?'<li><b>Bemanning</b> heb je nodig om aan te vallen. Heb je meer bemanning dan je tegenstander, dan krijg je <b>+1</b> in de zeeslag. Aan het eind is elke 2 bemanning <b>1 ster</b> waard.</li><li>Iedereen heeft <b>2 geheime missies</b> op de eigen ${APPS}.</li>':''}<li>Niemand valt af: ook zonder goud speel je gewoon door.</li></ul>`];
+  const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je ${APPS} en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
   const markt=n>=3?'koop matrozen of een Zeemijn':n>=2?'koop matrozen':'koop een Gunstige wind';
   const eil=['De eilanden',`${EILANDTABEL}<ul><li>Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een steiger ernaartoe.</li><li><b>Schatkist</b> (3 keer): trek een kaart. <b>Storm</b>: ${n>=2?'betaal 40 goud of verlies 1 matroos':'betaal 40 goud'}. <b>Markt</b>: ${markt}.</li>${n>=2?'<li>Heb je 3 vakjes bij één eiland? Dan ben je <b>Eilandheer</b>: dubbele tol en +2 sterren.</li>':''}</ul>`];
-  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je iPad of iPhone: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: niemand krijgt iets.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je iPad of iPhone. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort.${n<3?' In 1 op de 3 gevechten staat de verdediger toevallig op de goede plek: <b>+2</b>.':''}</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
+  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je ${APPS}: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: niemand krijgt iets.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je ${APPS}. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort.${n<3?' In 1 op de 3 gevechten staat de verdediger toevallig op de goede plek: <b>+2</b>.':''}</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
   const plunder=['Plunderen en veroveren',`<ul><li>Eerste keer winnen: je <b>plundert</b> en pakt goud. Er komt een <b>doodskop</b> in jouw kleur op het vakje.</li><li>Win je <b>later nog een keer</b> op dat vakje (bij een volgende beurt)? Dan <b>verover</b> je het!</li><li>Verlies je: 1 matroos loopt <b>over naar de winnaar</b> en je betaalt toch de tol.</li><li>Je mag <b>altijd</b> aanvallen als je op het water van een ander landt.</li>${n>=3?'<li>Versla je de <b>koploper</b>, dan krijg je +1 ster extra.</li>':''}</ul>`];
   const kaarten=[n>=3?'Kaarten en zeemijnen':'De schatkist',`<ul><li>In de schatkist vind je goud${n>=2?', een matroos':''}, een ster of juist een lek in je schip.</li><li><b>Gunstige wind</b>: bewaar hem en kies later zelf wat je gooit.</li>${n>=3?'<li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje (tik het aan op de kaart op je iPad of iPhone). Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li>':''}</ul>`];
   const sterren=[n>=2?'Sterren tellen':'Wie wint er?',`<ul><li><b>1 ster</b> per vakje dat van jou is.</li>${n>=2?'<li>+1 voor een haven, +2 voor een fort.</li><li><b>+2</b> per eiland waar je Eilandheer bent.</li><li><b>+2</b> per gehaalde geheime missie.</li><li><b>1 ster per 2 bemanning</b> die je aan het eind nog hebt.</li>':''}<li>Losse sterren uit de schatkist${n>=3?' en de koploper-premie':''}.</li>${n>=2?'':'<li>Na de laatste ronde krijgt wie het meeste goud heeft nog <b>+2 sterren</b>.</li><li><b>De meeste sterren wint!</b> Gelijk? Dan wint wie het meeste goud heeft.</li>'}</ul>`];
@@ -1096,7 +1102,7 @@ function renderEinde(s){
   const metTelling=!!(s.uitslag[0]&&s.uitslag[0].detail);
   $('e-kop').textContent='Eindstand';$('uit').hidden=metTelling;$('telling').innerHTML=metTelling?tellingHTML(s,(s.rijen||[]).length):'';$('e-uitleg').textContent=metTelling?winUitleg(s):'';
   $('uit').innerHTML=s.uitslag.map((u,k)=>{const p=P(s,u.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="fl"></span><b>${esc(p.naam)}</b><span class="sc"><span>${STAR}${u.sterren}</span><span>${COIN}${u.goud}</span></span></li>`;}).join('');
-  $('eh').textContent=`${s.spelers[0].naam} kan op de iPad of iPhone een nieuw spel starten.`;
+  $('eh').textContent=`${s.spelers[0].naam} kan op de ${appVan(s.spelers[0])} een nieuw spel starten.`;
 }
 // Sterren erbij of eraf: een gekleurd label naast het spelerskaartje; bij verlies ook een rood knipperend kaartje,
 // een rode tekst boven de boot en een korte titel.
@@ -1127,7 +1133,7 @@ function sterrenVeranderd(s){
   });
 }
 function apply(s){
-  state=s;volgGeluid(s.geluid);
+  state=s;APPS=appsVan(s.spelers);document.querySelectorAll('.appw').forEach(e=>e.textContent=APPS);volgGeluid(s.geluid);
   $('round').textContent=s.fase==='lobby'?`Wachten op kapiteins · niveau ${NIVEAUNAAM[s.niveau||3]}`:s.fase==='kraken'?'Kraken-finale':s.fase==='einde'?'Einde':`Ronde ${s.ronde} van ${s.rondes} · ${NIVEAUNAAM[s.niveau||3]}`;
   msg(s.tekst);
   syncShips(s.spelers);
@@ -1158,7 +1164,7 @@ function slagOpen(s,a,d,vakje){
   const key=a+'|'+d+'|'+vakje;if(slagUI&&slagUI.key===key)return slagUI;
   slagUI={key,a,d,worp:{},plekA:null,plekD:null,raad:null};
   const A=P(s,a),D=P(s,d);
-  const kant=(p,rol)=>`<span class="rol">${rol}</span><b style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</b><span class="plek"></span><div class="dob"><em>?</em></div><ul class="plus"></ul><div class="tot"></div><span class="wacht">Gooi op je iPad of iPhone</span>`;
+  const kant=(p,rol)=>`<span class="rol">${rol}</span><b style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</b><span class="plek"></span><div class="dob"><em>?</em></div><ul class="plus"></ul><div class="tot"></div><span class="wacht">Gooi op je ${appVan(p)}</span>`;
   $('sa').innerHTML=kant(A,'Aanvaller');$('sd').innerHTML=kant(D,'Verdediger');$('sa').className=$('sd').className='kant';
   $('sl-uit').innerHTML='';$('sl-uit').classList.remove('on');$('slag').classList.add('on');
   return slagUI;
@@ -1166,11 +1172,11 @@ function slagOpen(s,a,d,vakje){
 function slagPlek(){const u=slagUI;if(!u||!u.plekA)return;
   const tag=(el,txt,w)=>{el.querySelector('.plek').innerHTML=`<span class="tac ${w?'wint':'verliest'}">${txt}</span>`;};
   tag($('sa'),'valt aan: '+PLEK[u.plekA],u.raad==='a');tag($('sd'),'verdedigt: '+PLEK[u.plekD],u.raad==='d');}
-function slagDob(kant,n){const el=$(kant).querySelector('.dob');el.classList.remove('rolt');el.innerHTML=n?dieHTML(n):'<em>?</em>';$(kant).querySelector('.wacht').textContent=n?'':'Gooi op je iPad of iPhone';}
+function slagDob(kant,n){const el=$(kant).querySelector('.dob');el.classList.remove('rolt');el.innerHTML=n?dieHTML(n):'<em>?</em>';const sp=slagUI&&P(state,kant==='sa'?slagUI.a:slagUI.d);$(kant).querySelector('.wacht').textContent=n?'':`Gooi op je ${appVan(sp)}`;}
 async function slagRol(kant,n){const el=$(kant).querySelector('.dob');$(kant).querySelector('.wacht').textContent='';el.classList.add('rolt');
   for(let k=0;k<8;k++){el.innerHTML=dieHTML(1+Math.floor(rnd()*6));await wait(70);}slagDob(kant,n);}
 function renderSlag(s){
-  const t=s.slag;$('tp').classList.toggle('on',!!t&&t.stap==='raden');if(!t)return;
+  const t=s.slag;$('tp').classList.toggle('on',!!t&&t.stap==='raden');if(!t)return;$('tpapp').textContent=appsVan([P(s,t.aanvaller),P(s,t.verdediger)]);
   if(t.stap==='raden'){$('tl').innerHTML=[t.aanvaller,t.verdediger].map(id=>{const p=P(s,id);return `<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)} ${t.klaar.includes(id)?'✓ gekozen':'…'}</li>`;}).join('');return;}
   const u=slagOpen(s,t.aanvaller,t.verdediger,t.vakje);
   for(const [pid,kant] of [[t.aanvaller,'sa'],[t.verdediger,'sd']])if(t.worp[pid]&&!u.worp[pid]){u.worp[pid]=t.worp[pid];slagDob(kant,t.worp[pid]);}
@@ -1217,14 +1223,14 @@ async function handle(e,s){
     const ip=V(isl.x,hAt(isl,0,0)*.5+1,isl.z);if(isl.n==='Vulkaaneiland'){const q=onI(isl,1.5,1.2);ip.set(isl.x+q.x,q.y+1.6,isl.z+q.z);}
     focus(V((pos.x+ip.x)/2,0,(pos.z+ip.z)/2),13);banner('Zeeslag!',null,true);msg(`${A.naam} valt ${D.naam} aan!`);
     speel('kanon');await ball(V(sp.x,.8,sp.z),ip);speel('kanon');ball(ip,V(sp.x,.8,sp.z));await wait(300);
-    if(e.raden)msg(`${A.naam} valt ${D.naam} aan! Kies allebei in het geheim een plek op je iPad of iPhone.`);
-    else{slagOpen(s,e.aanvaller,e.verdediger,e.vakje);msg(`${A.naam} valt ${D.naam} aan! Gooi allebei op je iPad of iPhone.`);}
+    if(e.raden)msg(`${A.naam} valt ${D.naam} aan! Kies allebei in het geheim een plek op je ${appsVan([A,D])}.`);
+    else{slagOpen(s,e.aanvaller,e.verdediger,e.vakje);msg(appVan(A)===appVan(D)?`${A.naam} valt ${D.naam} aan! Gooi allebei op je ${appVan(A)}.`:`${A.naam} valt ${D.naam} aan! Gooi allebei: ${A.naam} op de ${appVan(A)}, ${D.naam} op de ${appVan(D)}.`);}
     break;}
   case 'raden':{const A=P(s,e.aanvaller),D=P(s,e.verdediger);$('tp').classList.remove('on');
     const u=slagOpen(s,e.aanvaller,e.verdediger,(s.slag||{}).vakje);u.plekA=e.a_plek;u.plekD=e.d_plek;u.raad=e.winnaar;slagPlek();
     msg(e.winnaar==='d'?`${D.naam} raadt het goed: de aanval komt aan de ${PLEK[e.a_plek].toLowerCase()}! ${D.naam} krijgt +2.`
       :`${A.naam} valt aan de ${PLEK[e.a_plek].toLowerCase()} aan, maar ${D.naam} verdedigt de ${PLEK[e.d_plek].toLowerCase()}. Mis geraden: niemand krijgt iets.`);
-    speel('koop');await wait(2200);msg('Gooi nu allebei op je iPad of iPhone!');break;}
+    speel('koop');await wait(2200);{const A=P(s,e.aanvaller),D=P(s,e.verdediger);msg(appVan(A)===appVan(D)?`Gooi nu allebei op je ${appVan(A)}!`:`Gooi nu allebei: ${A.naam} op de ${appVan(A)}, ${D.naam} op de ${appVan(D)}!`);}break;}
   case 'slagworp':{const u=slagUI;if(!u)break;const kant=e.pid===u.a?'sa':'sd';u.worp[e.pid]=e.n;speel('worp');await slagRol(kant,e.n);msg(`${P(s,e.pid).naam} gooit ${e.n}.`);await wait(400);break;}
   case 'mijn':{const p=P(s,e.pid),pos=tilePos(e.vakje),sp=shipPos(e.pid);focus(pos,12);
     speel('kanon');setTimeout(()=>speel('kanon'),150);speel('storm');shake=1.8;
@@ -1241,7 +1247,7 @@ async function handle(e,s){
   case 'storm':{const pos=tilePos(e.vakje);speel('storm');shake=1.3;puff(V(pos.x,1.2,pos.z),0x4d5370,9,.8);banner('Storm!','#2a3050');msg(`${P(s,e.pid).naam} ${e.tekst}.`);float(e.tekst.includes('bemanning')?'-1 bemanning':'-40',shipPos(e.pid),true);await wait(1200);break;}
   case 'markt':{speel('munt',4);msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(700);break;}
   case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+2 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft een geheime missie gehaald: ${e.tekst||''}. +2 sterren!`);await wait(1400);break;}
-  case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg('De kraken komt! Kies op je iPad of iPhone hoeveel bemanning je stuurt.');await krakenUp();break;}
+  case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg(`De kraken komt! Kies op je ${appsVan(s.spelers)} hoeveel bemanning je stuurt.`);await krakenUp();break;}
   case 'beginworp':{
     $('lobby').classList.remove('on');home();
     const ids=Object.keys(e.worpen[0]),sp=pid=>P(s,pid);

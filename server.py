@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse
 POORT = int(os.environ.get('POORT', '8739'))
 MAP = os.path.dirname(os.path.abspath(__file__))
 
+APPARATEN = ('iPad', 'iPhone', 'telefoon', 'tablet', 'computer')
 MAX_SPELERS = 6
 KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'roze', 'turkoois', 'bruin', 'zwart']
 EILANDEN = {  # naam: (prijs, basistol)
@@ -114,6 +115,7 @@ def versie(naam):
 
 class Spel:
     def __init__(self):
+        self.apparaat = {}  # pid -> 'iPad' / 'iPhone' / ...
         self.lock = threading.RLock()
         self.clients = []
         self.spelers = []
@@ -124,6 +126,18 @@ class Spel:
         self.niveau = 3  # gekozen door de spelleider in de lobby; blijft bewaard
         self.bord = 'tafel'  # 'tafel' (speelbord op tafel) of 'zee' (vakjes op het water)
         self.nieuw_spel([])
+
+    # ---------- apparaten ----------
+    def app(self, p):
+        # 'iPad', 'iPhone', ... zoals de spelerspagina het doorgeeft
+        return self.apparaat.get(p['pid']) or 'iPad of iPhone'
+
+    def apps(self, ps):
+        a = []
+        for p in ps:
+            if self.app(p) not in a:
+                a.append(self.app(p))
+        return ' of '.join(a)
 
     # ---------- basis ----------
     def nieuw_spel(self, spelers):
@@ -697,7 +711,10 @@ class Spel:
         if raden:
             self.melding(f"{p['naam']} valt {q['naam']} aan! Kies allebei in het geheim een plek.")
         else:
-            self.melding(f"{p['naam']} valt {q['naam']} aan! Gooi allebei op je iPad of iPhone.")
+            if self.app(p) == self.app(q):
+                self.melding(f"{p['naam']} valt {q['naam']} aan! Gooi allebei op je {self.app(p)}.")
+            else:
+                self.melding(f"{p['naam']} valt {q['naam']} aan! Gooi allebei: {p['naam']} op de {self.app(p)}, {q['naam']} op de {self.app(q)}.")
         self.zet_wekker()
 
     def zet_wekker(self):
@@ -873,7 +890,7 @@ class Spel:
         sterkte = max(2, round(totaal * 0.6) + random.choice((-1, 0, 1)))
         self.kraken = {'sterkte': sterkte, 'inzet': {}}
         self.ev('kraken', sterkte=sterkte)
-        self.melding('De kraken komt! Kies op je iPad of iPhone hoeveel bemanning je stuurt.')
+        self.melding(f'De kraken komt! Kies op je {self.apps(self.spelers)} hoeveel bemanning je stuurt.')
 
     def kraken_inzet(self, p, d):
         if self.fase != 'kraken':
@@ -939,7 +956,7 @@ class Spel:
                 'pid': p['pid'], 'naam': p['naam'], 'kleur': p['kleur'], 'goud': p['goud'],
                 'bemanning': p['bemanning'], 'pos': p['pos'], 'sterren': self.sterren(p),
                 'kaarten': len(p['kaarten']), 'missiesKlaar': sum(1 for m in p['missies'] if m['klaar']),
-                'online': any(c['pid'] == p['pid'] for c in self.clients),
+                'online': any(c['pid'] == p['pid'] for c in self.clients), 'apparaat': self.apparaat.get(p['pid']),
             } for p in self.spelers],
             'kraken': {'sterkte': self.kraken['sterkte'], 'klaar': list(self.kraken['inzet'].keys())} if self.kraken else None,
             'uitslag': self.uitslag, 'rijen': [{'id': k, 'naam': n} for k, n in self.rijen()],
@@ -954,7 +971,7 @@ class Spel:
         if p:
             s['ik'] = {
                 'pid': p['pid'], 'missies': [{'tekst': m['tekst'], 'klaar': m['klaar']} for m in p['missies']],
-                'kaarten': [{'id': k, 'naam': BEWAARKAARTEN[k]} for k in p['kaarten']],
+                'kaarten': [{'id': k, 'naam': BEWAARKAARTEN.get(k, k)} for k in p['kaarten']],
                 'keuze': self.keuze if cur is p else None,
                 'herworpMag': self.is_laatste(p) and not p['herworp'],
                 'host': self.spelers[0] is p,
@@ -1035,7 +1052,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Connection', 'keep-alive')
         self.end_headers()
         c = {'q': queue.Queue(), 'pid': pid}
+        app = (q.get('app') or [None])[0]
         with SPEL.lock:
+            if pid and app in APPARATEN:
+                SPEL.apparaat[pid] = app
             SPEL.clients.append(c)
             c['q'].put(json.dumps({'staat': SPEL.staat(pid), 'events': [], 'begin': True}))
             SPEL.verstuur()

@@ -577,7 +577,9 @@ function connect(){
   // Nieuwe versie op de server? Dan laadt de pagina zichzelf opnieuw (ook als de iPad of iPhone hem uit het geheugen terughaalt).
   const PAGINA_VERSIE='__VERSIE__';
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-  const es=new EventSource('/stroom?pid='+encodeURIComponent(pid));
+  const ua=navigator.userAgent,klein=Math.min(screen.width,screen.height)<600;
+  const APP=/iPhone|iPod/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android|Mobile/.test(ua)?(klein?'telefoon':'tablet'):'computer';
+  const es=new EventSource('/stroom?pid='+encodeURIComponent(pid)+'&app='+APP);
   es.onopen=()=>{$('conn').textContent='';terugGeprobeerd=false;};
   es.onerror=()=>{$('conn').textContent='Verbinding kwijt… even geduld.';};
   es.onmessage=ev=>{
