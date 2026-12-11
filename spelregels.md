@@ -80,8 +80,7 @@ Wat er gebeurt:
 - Eerste overwinning op een vakje: je **plundert** (je pakt 2× de basistol). Er komt een **doodskop** in jouw kleur op het vakje.
 - Win je **bij een latere beurt** nog een keer op dat vakje: je **verovert** het. Een fort wordt dan een haven, een haven wordt weer gewoon water.
 - Verlies je: je raakt 1 bemanningslid kwijt en betaalt toch de tol.
-- Een vakje dat net is aangevallen, krijgt een **schild** tot de eigenaar weer aan de beurt is geweest.
-- Je mag niet twee keer achter elkaar dezelfde speler aanvallen.
+- Je mag **altijd** aanvallen als je op het water van een ander landt, ook zonder bemanning en ook als je die speler net al aanviel.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
 
 ## Missie of zeeslag: wat is het verschil?

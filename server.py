@@ -535,15 +535,7 @@ class Spel:
         t = self.tol(i)
         opties = [('tol', f'Betaal {t} tol')]
         reden = ''
-        if self.niveau < 2:
-            pass
-        elif v['schild']:
-            reden = ' Dit vakje heeft een schild.'
-        elif p['bemanning'] < 1:
-            reden = ' Je hebt geen bemanning om aan te vallen.'
-        elif p['laatste_aanval'] == eigenaar['pid']:
-            reden = f" Je viel {eigenaar['naam']} net al aan."
-        else:
+        if self.niveau >= 2:  # vanaf Stuurman mag je altijd aanvallen
             opties.append(('aanval', 'Val aan!'))
         return self.vraag(p, 'vijand', f"Water van {eigenaar['naam']} bij {eiland}.{reden}", opties)
 
@@ -793,8 +785,6 @@ class Spel:
             plus_d.append(('Goed geraden', 2))
         ta = a + sum(n for _, n in plus_a)
         td = d + sum(n for _, n in plus_d)
-        p['laatste_aanval'] = q['pid']
-        v['schild'] = True
         gevolgen = []
         buit = 0
         if ta > td:
@@ -835,7 +825,6 @@ class Spel:
             gevolgen.append(f"{p['naam']} betaalt toch {b} tol aan {q['naam']}")
             if ta == td:
                 gevolgen.insert(0, 'Gelijk: de verdediger wint')
-        gevolgen.append('Dit vakje heeft nu een schild tot de volgende beurt van de eigenaar')
         self.ev('slag', duur=DUUR['slag'] + 700 * len(gevolgen), aanvaller=p['pid'], verdediger=q['pid'], vakje=i,
                 a=a, d=d, plus_a=plus_a, plus_d=plus_d, totaal_a=ta, totaal_d=td,
                 a_plek=a_plek, d_plek=d_plek, uitkomst=uitkomst, buit=buit, gevolgen=gevolgen,
@@ -902,7 +891,9 @@ class Spel:
         # wie je stuurt, vecht en telt niet meer mee voor 'bemanning over'
         for p in self.spelers:
             p['bemanning'] -= inzet.get(p['pid'], 0)
-        self.ev('krakenuitslag', totaal=totaal, sterkte=self.kraken['sterkte'], gewonnen=gewonnen, inzet=inzet)
+        # de tv laat het gevecht zien: per kapitein die meedoet een aanval, daarna de afloop
+        duur = 7000 + (1200 if any(not inzet.get(p['pid']) for p in self.spelers) else 0) + sum(3400 + 260 * min(n, 6) for n in inzet.values() if n > 0)
+        self.ev('krakenuitslag', duur=duur, totaal=totaal, sterkte=self.kraken['sterkte'], gewonnen=gewonnen, inzet=inzet)
         self.eindtelling()
 
     def eindtelling(self):
