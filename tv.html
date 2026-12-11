@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d4f63}
 body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink)}
 .stage{position:fixed;inset:0;background:#0d4f63}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-.hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hud{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .tl{position:absolute;left:1.2rem;top:1rem;display:flex;gap:1rem;align-items:center}
 .mini,.logo{font-weight:700;color:var(--sun);text-shadow:-2px -2px 0 #6b3206,2px -2px 0 #6b3206,-2px 2px 0 #6b3206,2px 2px 0 #6b3206,0 4px 0 #6b3206}
 .mini{font-size:2rem;line-height:1}
@@ -32,6 +32,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .pc{background:rgba(255,255,255,.93);border-radius:1rem;padding:.55rem .8rem .6rem;box-shadow:0 4px 0 rgba(0,0,0,.2);border-left:.55rem solid var(--c);transition:transform .25s}
 .pc.on{transform:translateX(-.7rem) scale(1.04);outline:3px solid var(--c)}
 .pc.off{opacity:.6}
+.pls{z-index:3}
+.pls.veel{gap:.3rem;width:19rem}.pls.veel .pc{display:flex;align-items:center;gap:.5rem;padding:.25rem .7rem}.pls.veel .pn{flex:1;min-width:0;font-size:.95rem;white-space:nowrap;overflow:hidden}.pls.veel .ps{font-size:.95rem;margin:0}
 .pn{display:flex;align-items:center;gap:.45rem;font-size:1.15rem}
 .pn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn em{margin-left:auto;font-style:normal;font-size:.75rem;background:var(--sun);color:#5a2a00;border-radius:999px;padding:.05rem .5rem;white-space:nowrap}
@@ -48,7 +50,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .ban.on{animation:ban 2.3s ease-out forwards}
 .ban.klein{font-size:3rem}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
-.ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,35,50,.42);pointer-events:auto}
+.ov{z-index:2;position:absolute;inset:0;display:none;place-items:center;background:rgba(5,35,50,.42);pointer-events:auto}
 .ov.on{display:grid}
 #regels{z-index:5;background:rgba(5,35,50,.6)}
 .rg{width:min(60rem,88vw);color:#3a2410;background:linear-gradient(#fff8e6,#f6e6bf)!important;border:.35rem solid #c4882f}
@@ -138,10 +140,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .uit .fl{width:1.3rem;height:1rem;border-radius:.2rem;background:var(--c)}
 .uit .sc{margin-left:auto;display:flex;gap:1rem;align-items:center;white-space:nowrap}
 .uit svg{width:1.2em;height:1.2em}
-.conn{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:none;background:#fff;border-radius:1.4rem;padding:1.4rem 2rem;font-size:1.3rem;text-align:center;max-width:80vw}
+.conn{z-index:5;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:none;background:#fff;border-radius:1.4rem;padding:1.4rem 2rem;font-size:1.3rem;text-align:center;max-width:80vw}
 .conn.on{display:block}
 .conn code{background:#e3eef2;border-radius:.4rem;padding:.1rem .4rem}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.6rem;font-weight:600;background:#0d4f63;transition:opacity .6s}
+.load{z-index:7;position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.6rem;font-weight:600;background:#0d4f63;transition:opacity .6s}
 .err{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.4rem;padding:20px;text-align:center;background:#0d4f63}
 @media(prefers-reduced-motion:reduce){.flt,.ban.on{animation-duration:.01s}}
 </style>
@@ -827,8 +829,8 @@ function syncShips(sp){
   sp.forEach((p,k)=>{
     let s=ships[p.pid];
     if(s&&s.kleur!==p.kleur){S.remove(s.o);s=null;}
-    if(!s){s=ships[p.pid]={o:ship(PC[p.kleur]),kleur:p.kleur,idx:p.pos,moving:false};if(state&&state.fase==='lobby'){const o=s.o;o.userData.grow=true;o.scale.setScalar(.01);tween(600,q=>o.scale.setScalar(Math.max(.01,back(q)*(n>2?.82:1.05)))).then(()=>{o.userData.grow=false;});}}
-    s.lane=(k-(n-1)/2)*(n>2?.4:.5);if(!s.o.userData.grow)s.o.scale.setScalar(n>2?.82:1.05);
+    if(!s){s=ships[p.pid]={o:ship(PC[p.kleur]),kleur:p.kleur,idx:p.pos,moving:false};if(state&&state.fase==='lobby'){const o=s.o;o.userData.grow=true;o.scale.setScalar(.01);tween(600,q=>o.scale.setScalar(Math.max(.01,back(q)*(n>4?.62:n>2?.82:1.05)))).then(()=>{o.userData.grow=false;});}}
+    const lw=n>4?.27:n>2?.4:.5,sc=n>4?.62:n>2?.82:1.05;s.lane=(k-(n-1)/2)*lw;if(!s.o.userData.grow)s.o.scale.setScalar(sc);
     if(!s.moving){s.idx=p.pos;place(s);}
   });
 }
@@ -885,6 +887,7 @@ let state=null,qrUrl=null;
 const P=(s,pid)=>s.spelers.find(p=>p.pid===pid)||{naam:'?',kleur:'rood',pid};
 function dieHTML(n){return Array.from({length:9},(_,i)=>`<span class="${PIPS[n].includes(i)?'on':''}"></span>`).join('');}
 function renderPlayers(s){
+  $('pls').classList.toggle('veel',s.spelers.length>4);
   $('pls').innerHTML=s.fase==='lobby'?'':s.spelers.map(p=>`<div class="pc${p.pid===s.beurt?' on':''}${p.online?'':' off'}" style="--c:${KCSS[p.kleur]}">
     <div class="pn"><b>${esc(p.naam)}</b>${s.koploper===p.pid?'<em>Koploper</em>':''}</div>
     <div class="ps"><span class="star">${STAR}${p.sterren}</span><span>${COIN}${p.goud}</span>${(s.niveau||3)>=2?`<span>${CREW}${p.bemanning}</span>`:''}</div></div>`).join('');
@@ -894,7 +897,7 @@ function renderLobby(s){
   if(s.fase!=='lobby')return;
   if(s.url&&s.url!==qrUrl&&window.qrcode){qrUrl=s.url;const q=qrcode(0,'M');q.addData(s.url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true,alt:'QR-code naar '+s.url});$('url').textContent=s.url.replace('http://','');}
   const li=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)}</li>`);
-  for(let k=s.spelers.length;k<4;k++)li.push('<li class="leeg">vrije plek</li>');
+  for(let k=s.spelers.length;k<6;k++)li.push('<li class="leeg">vrije plek</li>');
   $('ll').innerHTML=li.join('');
   $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de iPad.`;
 }

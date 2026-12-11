@@ -1,6 +1,6 @@
 # Spelregels Eilandkapers
 
-Voor 2 tot 4 kapiteins. Het bord staat op de tv, iedereen speelt op een eigen iPad.
+Voor 2 tot 6 kapiteins. Het bord staat op de tv, iedereen speelt op een eigen iPad of iPhone. Met 5 of 6 kapiteins wordt het bord drukker: er zijn dan sneller zeeslagen, en Kort (12 rondes) is genoeg.
 
 ## Niveaus
 

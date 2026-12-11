@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse
 POORT = int(os.environ.get('POORT', '8739'))
 MAP = os.path.dirname(os.path.abspath(__file__))
 
+MAX_SPELERS = 6
 KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'roze', 'turkoois', 'bruin', 'zwart']
 EILANDEN = {  # naam: (prijs, basistol)
     'Palmeiland': (60, 20),
@@ -66,6 +67,9 @@ MISSIES = [
     ('spook2', 'Bezit 2 vakjes bij Spookeiland'),
     ('schat2', 'Open 2 keer een schatkist'),
     ('haven1', 'Bouw een haven'),
+    ('bem6', 'Heb 6 bemanning of meer'),
+    ('vier', 'Bezit 4 vakjes'),
+    ('bouw2', 'Bouw 2 havens of forts'),
     ('drie', 'Bezit vakjes bij 3 verschillende eilanden'),
     ('haven3', 'Kom 3 keer langs de thuishaven'),
     ('ijs2', 'Bezit 2 vakjes bij IJseiland'),
@@ -259,6 +263,12 @@ class Spel:
             return sum(1 for i in eigen if eiland_van(i) == 'Spookeiland') >= 2
         if mid == 'schat2':
             return p['kisten'] >= 2
+        if mid == 'bem6':
+            return p['bemanning'] >= 6
+        if mid == 'vier':
+            return len(eigen) >= 4
+        if mid == 'bouw2':
+            return sum(1 for i in eigen if self.vakjes[i]['niveau'] >= 1) >= 2
         if mid == 'haven1':
             return any(self.vakjes[i]['niveau'] >= 1 for i in eigen)
         if mid == 'drie':
@@ -386,8 +396,8 @@ class Spel:
             return
         if self.fase != 'lobby':
             raise Fout('Het spel is al begonnen. Wacht tot het volgende spel.')
-        if len(self.spelers) >= 4:
-            raise Fout('Er doen al 4 kapiteins mee.')
+        if len(self.spelers) >= MAX_SPELERS:
+            raise Fout(f'Er doen al {MAX_SPELERS} kapiteins mee.')
         p = {'pid': pid, 'naam': naam, 'kleur': kleur}
         self.reset_speler(p)
         self.spelers.append(p)

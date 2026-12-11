@@ -1,6 +1,6 @@
 # Eilandkapers
 
-Een zelfbedacht piratenbordspel voor 2 tot 4 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad in Safari, allemaal via hetzelfde wifi-netwerk.
+Een zelfbedacht piratenbordspel voor 2 tot 6 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad in Safari, allemaal via hetzelfde wifi-netwerk.
 
 ## Spelen
 

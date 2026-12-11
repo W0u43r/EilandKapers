@@ -372,7 +372,7 @@ $('l-niveau').innerHTML=NIVEAUS.map(([n,t,u])=>`<button type="button" data-n="${
 $('l-niveau').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stuur({type:'niveau',niveau:+b.dataset.n},'f-lobby');});
 const RONDES=[[12,'Kort'],[20,'Normaal'],[30,'Lang'],[40,'Heel lang']];
 // aanbevolen aantal rondes: met minder spelers gaat een ronde sneller, dus meer rondes
-const advies=n=>n<=2?30:n===3?20:12;
+const advies=n=>n<=2?30:n===3?20:12; // 4 tot 6 kapiteins: 12 rondes
 function tekenRondes(){const a=advies(S?S.spelers.length:2);$('l-rondes').innerHTML=RONDES.map(([n,t])=>`<button type="button" data-r="${n}">${t}<br><small>${n} rondes${n===a?' · aanbevolen':''}</small></button>`).join('');}
 $('l-rondes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rondes=+b.dataset.r;render();});
 $('b-start').addEventListener('click',()=>stuur({type:'start',rondes:rondes||advies(S.spelers.length)},'f-lobby'));
