@@ -1,6 +1,6 @@
 # Eilandkapers
 
-Een zelfbedacht piratenbordspel voor 2 tot 6 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad of iPhone in Safari, allemaal via hetzelfde wifi-netwerk.
+Een zelfbedacht piratenbordspel voor 2 tot 4 spelers (vanaf ongeveer 9 jaar), een mix van kopen en tol innen, levenskeuzes en veroveren. Het bord staat op de tv via de Mac; elke speler speelt op een eigen iPad of iPhone in Safari, allemaal via hetzelfde wifi-netwerk.
 
 ## Spelen
 
@@ -37,7 +37,7 @@ Je hebt alleen Python 3 nodig (staat al op de Mac), geen extra pakketten.
    Vraagt macOS of Python inkomende verbindingen mag accepteren, kies dan **Sta toe**. Anders kunnen de iPads en iPhones de Mac niet bereiken.
 2. Open op de Mac http://localhost:8739/tv en zet dat venster op de tv (volledig scherm: Ctrl+Cmd+F).
 3. Elke speler scant met de iPad of iPhone de QR-code op de tv, of typt het adres dat eronder staat. De iPads en iPhones moeten op hetzelfde wifi-netwerk zitten.
-4. Iedereen kiest een naam en een van de 8 kleuren. De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein), het bord (speelbord op tafel of eilanden op zee) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
+4. Iedereen kiest een naam en een van de 5 kleuren (rood, blauw, groen, geel, zwart). De eerste speler is de spelleider: die kiest het niveau (Scheepsmaatje, Stuurman of Kapitein), het bord (speelbord op tafel of eilanden op zee) en hoe lang jullie spelen, start het spel, regelt het geluid op de tv kan de spelregels op de tv laten zien en kan het spel stoppen of opnieuw beginnen.
 
 De spelregels staan in [spelregels.md](spelregels.md). Stoppen doe je met Ctrl+C in het venster van de server.
 

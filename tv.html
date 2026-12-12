@@ -122,6 +122,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .kant .dob em{grid-column:1/-1;grid-row:1/-1;place-self:center;font-style:normal;font-size:2.6rem;font-weight:800;color:#c9b997}
 .kant .dob.rolt{animation:schud .15s linear infinite}
 #bw{top:22%;padding:1.2rem 2rem 1.4rem}
+#ts{top:14%;padding:1.2rem 2rem 1.4rem;min-width:30rem}
+#ts>b{font-size:1.6rem}
+#ts ol{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:.55rem;text-align:left}
+#ts li{display:flex;align-items:center;gap:.8rem;background:rgba(255,255,255,.95);color:var(--ink);border-radius:1rem;padding:.5rem 1rem;border-left:.55rem solid var(--c);opacity:0;transform:translateX(-1.5rem);transition:opacity .4s,transform .4s}
+#ts li.on{opacity:1;transform:none}
+#ts li .nr{font-weight:800;font-size:1.4rem;width:1.6rem;color:#8a5a00}
+#ts li .nm{font-weight:800;font-size:1.3rem;color:var(--c);min-width:6rem}
+#ts li .sc{display:flex;gap:.9rem;align-items:center;margin-left:auto;white-space:nowrap;font-weight:700}
+#ts li .sc svg{width:1.1rem;height:1.1rem}#ts li .star{color:#c98a00;font-size:1.3rem}
+#ts li .pb{margin:0}
 #bw .rij{display:flex;gap:1.4rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
 #bw .sp{display:grid;justify-items:center;gap:.5rem;padding:.6rem .8rem;border-radius:1rem;transition:background .3s,opacity .3s}
 #bw .sp b{font-size:1.3rem;color:var(--c);background:#fff;border-radius:.5rem;padding:0 .5rem}
@@ -183,6 +193,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
     <div class="pls" id="pls"></div>
     <div class="msgbar" id="msg" aria-live="polite">Het bord wordt klaargezet…</div>
     <div class="kp tp" id="tp"><b>Waar komt de aanval?</b><p>Op je <span id="tpapp">iPad of iPhone</span>: de aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</p><ul class="ll" id="tl"></ul></div>
+    <div class="kp" id="ts"><b id="ts-kop">Tussenstand</b><ol id="ts-lijst"></ol></div>
     <div class="kp" id="bw"><b>Wie mag beginnen?</b><div class="rij" id="bw-rij"></div><p id="bw-p"></p></div>
     <div class="kp" id="kf"><b>Gevecht met de kraken</b><div class="kbar"><i id="kf-fill"></i><s id="kf-mark"></s><span id="kf-tekst"></span></div><p id="kf-p"></p></div>
     <div class="kp" id="kp"><b>De kraken heeft kracht <span id="kst">?</span></b><p>Jullie hebben samen <b id="ksam" style="font-size:inherit">?</b> bemanning. Kies op je <span class="appw">iPad of iPhone</span> hoeveel je stuurt.<br>Bemanning die je houdt, geeft aan het eind 1 ster per 2.</p><ul class="ll" id="kl"></ul></div>
@@ -498,7 +509,7 @@ if(VK){
 }
 const kaartM=M(0xf6ead0,{roughness:.85});
 const OWN0={};
-const PC={rood:0xff4b4b,blauw:0x3f7cff,groen:0x2fc46a,geel:0xffc21a,roze:0xff5fae,turkoois:0x16c3b5,bruin:0x9a5b2e,zwart:0x2c2e36};
+const PC={rood:0xff4b4b,blauw:0x3f7cff,groen:0x2fc46a,geel:0xffc21a,zwart:0x2c2e36};
 const TOP={haven:0xffc93a,schat:0xf3e2b0,storm:0x8f93b8,markt:0x8fd16a,land:0xf1e4c4};
 const raftM=new THREE.MeshStandardMaterial({map:WOOD,roughness:.85});
 const goldM=M(0xffc83a,{metalness:1,roughness:.25});
@@ -842,7 +853,7 @@ $('snd').addEventListener('click',e=>{e.stopPropagation();ontgrendel();if(au.net
 audioInit();if(au.ctx)au.ctx.resume().catch(()=>{}).then(geluidKnop);geluidKnop();
 
 // ---------- spel: bestuurd door de server ----------
-const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800',roze:'#ff4fa3',turkoois:'#10a99c',bruin:'#8a5128',zwart:'#2c2e36'};
+const KCSS={rood:'#ff4b4b',blauw:'#3f7cff',groen:'#2fc46a',geel:'#f5b800',zwart:'#2c2e36'};
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc83a" stroke="#b07a00" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#b07a00" stroke-width="1.5"/></svg>';
 const CREW='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#33505b"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="#33505b"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1077,7 +1088,7 @@ function renderLobby(s){
   if(s.fase!=='lobby')return;
   if(s.url&&s.url!==qrUrl&&window.qrcode){qrUrl=s.url;const q=qrcode(0,'M');q.addData(s.url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true,alt:'QR-code naar '+s.url});$('url').textContent=s.url.replace('http://','');}
   const li=s.spelers.map(p=>`<li style="--c:${KCSS[p.kleur]}">${esc(p.naam)}${p.apparaat?` <small style="opacity:.6;font-size:.7em">${esc(p.apparaat)}</small>`:''}</li>`);
-  for(let k=s.spelers.length;k<6;k++)li.push('<li class="leeg">vrije plek</li>');
+  for(let k=s.spelers.length;k<4;k++)li.push('<li class="leeg">vrije plek</li>');
   $('ll').innerHTML=li.join('');
   $('lh').textContent=s.spelers.length<2?'Er zijn minstens 2 kapiteins nodig.':`${s.spelers[0].naam} start het spel op de ${appVan(s.spelers[0])}.`;
 }
@@ -1288,6 +1299,13 @@ async function handle(e,s){
   case 'markt':{speel('munt',4);msg(`${P(s,e.pid).naam} ${e.tekst}.`);float('Markt',shipPos(e.pid));await wait(700);break;}
   case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+2 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft een geheime missie gehaald: ${e.tekst||''}. +2 sterren!`);await wait(1400);break;}
   case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg(`De kraken komt! Kies op je ${appsVan(s.spelers)} hoeveel bemanning je stuurt.`);await krakenUp();break;}
+  case 'tussenstand':{
+    home();$('ts-kop').textContent=`Tussenstand na ${e.na} rondes`;
+    $('ts-lijst').innerHTML=e.stand.map((r,k)=>{const p=P(s,r.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="nm">${esc(p.naam)}</span>${bezitHTML(s,r.pid)}<span class="sc"><span class="star">${STAR} ${r.sterren}</span><span>${COIN} ${r.goud}</span>${(s.niveau||3)>=2?`<span>${CREW} ${r.bemanning}</span>`:''}</span></li>`;}).join('');
+    $('ts').classList.add('on');speel('fanfare');
+    const li=[...$('ts-lijst').children].reverse();     // van laatste naar eerste plek onthullen
+    for(const el of li){await wait(700);el.classList.add('on');}
+    await wait(2600+600*li.length);$('ts').classList.remove('on');break;}
   case 'beginworp':{
     $('lobby').classList.remove('on');home();
     const ids=Object.keys(e.worpen[0]),sp=pid=>P(s,pid);

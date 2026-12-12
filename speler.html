@@ -306,7 +306,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800'],['roze','Roze','#ff4fa3'],['turkoois','Turkoois','#10a99c'],['bruin','Bruin','#8a5128'],['zwart','Zwart','#2c2e36']];
+const KLEUREN=[['rood','Rood','#ff4b4b'],['blauw','Blauw','#3f7cff'],['groen','Groen','#2fc46a'],['geel','Geel','#f5b800'],['zwart','Zwart','#2c2e36']];
 const KC=Object.fromEntries(KLEUREN.map(k=>[k[0],k[2]]));
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const KAART={wind:['#3ccf6e','Kies zelf je worp, één keer'],kogel:['#ff4b4b','+1 in je volgende zeeslag'],mijn:['#39424d','Leg hem in het geheim op je eigen water']};
@@ -384,7 +384,7 @@ $('l-bord').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('l-niveau').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stuur({type:'niveau',niveau:+b.dataset.n},'f-lobby');});
 const RONDES=[[12,'Kort'],[20,'Normaal'],[30,'Lang'],[40,'Heel lang']];
 // aanbevolen aantal rondes: met minder spelers gaat een ronde sneller, dus meer rondes
-const advies=n=>n<=2?30:n===3?20:12; // 4 tot 6 kapiteins: 12 rondes
+const advies=n=>n<=2?30:n===3?20:12; // 4 kapiteins: 12 rondes
 function tekenRondes(){const a=advies(S?S.spelers.length:2);$('l-rondes').innerHTML=RONDES.map(([n,t])=>`<button type="button" data-r="${n}">${t}<br><small>${n} rondes${n===a?' · aanbevolen':''}</small></button>`).join('');}
 $('l-rondes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rondes=+b.dataset.r;render();});
 $('b-start').addEventListener('click',()=>stuur({type:'start',rondes:rondes||advies(S.spelers.length)},'f-lobby'));

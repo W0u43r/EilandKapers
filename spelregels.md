@@ -1,6 +1,6 @@
 # Spelregels Eilandkapers
 
-Voor 2 tot 6 kapiteins. Het bord staat op de tv, iedereen speelt op een eigen iPad of iPhone. Met 5 of 6 kapiteins wordt het bord drukker: er zijn dan sneller zeeslagen, en Kort (12 rondes) is genoeg.
+Voor 2 tot 4 kapiteins. Het bord staat op de tv, iedereen speelt op een eigen iPad of iPhone. Met 4 kapiteins wordt het bord drukker: er zijn dan sneller zeeslagen, en Kort (12 rondes) is genoeg.
 
 ## Niveaus
 
@@ -20,6 +20,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 
 ## Begin
 
+- **Tussenstand:** na elke 10 rondes laat de tv zien hoe iedereen ervoor staat: sterren, goud, bemanning en vakjes per eiland.
 - **Wie begint?** Bij de start gooit iedereen op de tv een dobbelsteen. Wie het hoogst gooit, begint. Bij gelijk gooien alleen de hoogsten nog een keer.
 
 - Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 12).

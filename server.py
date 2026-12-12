@@ -23,9 +23,9 @@ POORT = int(os.environ.get('POORT', '8739'))
 MAP = os.path.dirname(os.path.abspath(__file__))
 
 APPARATEN = ('iPad', 'iPhone', 'telefoon', 'tablet', 'computer')
-MAX_SPELERS = 6
+MAX_SPELERS = 4
 MAX_BEMANNING = 12  # zoveel matrozen kan een schip hoogstens hebben
-KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'roze', 'turkoois', 'bruin', 'zwart']
+KLEUREN = ['rood', 'blauw', 'groen', 'geel', 'zwart']  # duidelijk verschillend; geen roze/turkoois/bruin
 EILANDEN = {  # naam: (prijs, basistol)
     'Palmeiland': (60, 20),
     'Spookeiland': (80, 30),
@@ -250,6 +250,18 @@ class Spel:
             if self.eilandheer(e) == p['pid']:
                 n += 2
         return n
+
+    def tussenstand(self, na):
+        # Elke 10 rondes: even laten zien hoe iedereen ervoor staat
+        rij = sorted(self.spelers, key=lambda q: (self.sterren(q), q['goud']), reverse=True)
+        stand = [{'pid': q['pid'], 'sterren': self.sterren(q), 'goud': q['goud'], 'bemanning': q['bemanning'],
+                  'vakjes': sum(1 for v in self.vakjes if v['eigenaar'] == q['pid'])} for q in rij]
+        self.ev('tussenstand', duur=4000 + 1200 * len(stand), na=na, stand=stand)
+        top = [q for q in stand if q['sterren'] == stand[0]['sterren']]
+        if len(top) == 1:
+            self.melding(f"Tussenstand na {na} rondes: {self.speler(top[0]['pid'])['naam']} staat voor met {top[0]['sterren']} sterren!")
+        else:
+            self.melding(f"Tussenstand na {na} rondes: {len(top)} kapiteins staan gelijk met {top[0]['sterren']} sterren!")
 
     def koploper(self):
         if len(self.spelers) < 2:
@@ -887,6 +899,8 @@ class Spel:
                     self.ronde = self.rondes
                     return self.eindtelling()
                 return self.start_kraken()
+            if (self.ronde - 1) % 10 == 0:
+                self.tussenstand(self.ronde - 1)
         nxt = self.spelers[self.beurt]
         nxt['herworp'] = False
         self.fase = 'gooien'
