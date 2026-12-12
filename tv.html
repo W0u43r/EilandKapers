@@ -132,6 +132,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #ts li .sc{display:flex;gap:.9rem;align-items:center;margin-left:auto;white-space:nowrap;font-weight:700}
 #ts li .sc svg{width:1.1rem;height:1.1rem}#ts li .star{color:#c98a00;font-size:1.3rem}
 #ts li .pb{margin:0}
+#ts li{flex-wrap:wrap}
+#ts li .bron{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 0 2.4rem}
+#ts li .bron span{font-size:.85rem;font-weight:700;color:#5b4a1a;background:#fff3c4;border-radius:999px;padding:.08rem .55rem;white-space:nowrap}
+#ts li .bron span.min{background:#ffd9d6;color:#8a1f12}
+#ts li .bron em{font-style:normal;font-size:.85rem;color:#8a96a3;font-weight:600}
 #bw .rij{display:flex;gap:1.4rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
 #bw .sp{display:grid;justify-items:center;gap:.5rem;padding:.6rem .8rem;border-radius:1rem;transition:background .3s,opacity .3s}
 #bw .sp b{font-size:1.3rem;color:var(--c);background:#fff;border-radius:.5rem;padding:0 .5rem}
@@ -1300,8 +1305,12 @@ async function handle(e,s){
   case 'missie':{const p=P(s,e.pid);speel('missie');banner('Missie gelukt!',KCSS[p.kleur]);float('+2 sterren',shipPos(e.pid));burst(shipPos(e.pid),12);msg(`${p.naam} heeft een geheime missie gehaald: ${e.tekst||''}. +2 sterren!`);await wait(1400);break;}
   case 'kraken':{stilMuziek(true);speel('kraken');timeGoal='nacht';setTime('nacht',1800);banner('De kraken komt!');msg(`De kraken komt! Kies op je ${appsVan(s.spelers)} hoeveel bemanning je stuurt.`);await krakenUp();break;}
   case 'tussenstand':{
+    // waar de sterren vandaan komen, in gewone woorden
+    const BRON={vakjes:'vakjes',gebouwen:'havens en forten',eilandheer:'Eilandheer',missie:'missies',schatkaart:'schatkaarten',premie:'koploper verslagen',kraken:'kraken',bemanning:'bemanning',rijkst:'meeste goud',overig:'overig'};
+    const bronHTML=b=>{const k=Object.keys(b||{});if(!k.length)return '<div class="bron"><em>nog geen sterren</em></div>';
+      return `<div class="bron">${k.map(x=>`<span class="${b[x]<0?'min':''}">${b[x]>0?'+':''}${b[x]} ${BRON[x]||x}</span>`).join('')}</div>`;};
     home();$('ts-kop').textContent=`Tussenstand na ${e.na} rondes`;
-    $('ts-lijst').innerHTML=e.stand.map((r,k)=>{const p=P(s,r.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="nm">${esc(p.naam)}</span>${bezitHTML(s,r.pid)}<span class="sc"><span class="star">${STAR} ${r.sterren}</span><span>${COIN} ${r.goud}</span>${(s.niveau||3)>=2?`<span>${CREW} ${r.bemanning}</span>`:''}</span></li>`;}).join('');
+    $('ts-lijst').innerHTML=e.stand.map((r,k)=>{const p=P(s,r.pid);return `<li style="--c:${KCSS[p.kleur]}"><span class="nr">${k+1}</span><span class="nm">${esc(p.naam)}</span>${bezitHTML(s,r.pid)}<span class="sc"><span class="star">${STAR} ${r.sterren}</span><span>${COIN} ${r.goud}</span>${(s.niveau||3)>=2?`<span>${CREW} ${r.bemanning}</span>`:''}</span>${bronHTML(r.bron)}</li>`;}).join('');
     $('ts').classList.add('on');speel('fanfare');
     const li=[...$('ts-lijst').children].reverse();     // van laatste naar eerste plek onthullen
     for(const el of li){await wait(700);el.classList.add('on');}

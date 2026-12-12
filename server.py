@@ -251,11 +251,20 @@ class Spel:
                 n += 2
         return n
 
+    def bron_nu(self, p):
+        # waar iemands sterren nu vandaan komen (alleen wat meetelt), voor de tussenstand
+        d = {k: n for k, n in self.detail(p).items() if n}
+        rest = self.sterren(p) - sum(d.values())
+        if rest:
+            d['overig'] = rest
+        return d
+
     def tussenstand(self, na):
         # Elke 10 rondes: even laten zien hoe iedereen ervoor staat
         rij = sorted(self.spelers, key=lambda q: (self.sterren(q), q['goud']), reverse=True)
         stand = [{'pid': q['pid'], 'sterren': self.sterren(q), 'goud': q['goud'], 'bemanning': q['bemanning'],
-                  'vakjes': sum(1 for v in self.vakjes if v['eigenaar'] == q['pid'])} for q in rij]
+                  'vakjes': sum(1 for v in self.vakjes if v['eigenaar'] == q['pid']),
+                  'bron': self.bron_nu(q)} for q in rij]
         self.ev('tussenstand', duur=4000 + 1200 * len(stand), na=na, stand=stand)
         top = [q for q in stand if q['sterren'] == stand[0]['sterren']]
         if len(top) == 1:
