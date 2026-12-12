@@ -42,6 +42,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .ps{display:flex;gap:.8rem;align-items:center;font-size:1rem;margin-top:.15rem;color:#33505b}
 .ps span{display:flex;align-items:center;gap:.25rem;white-space:nowrap}
 .ps svg{width:1.05rem;height:1.05rem;flex:none}
+.pb{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem;align-items:center}
+.pb.leeg{font-size:.8rem;color:#8a96a3;font-weight:600}
+.pb .eb{min-width:1.6rem;height:1.45rem;padding:0 .45rem;border-radius:999px;background:var(--e);color:#fff;font-weight:800;font-size:.9rem;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pb .eb.heer{outline:2px solid #ffd23f;outline-offset:1px}
+.pb .gb{font-size:.78rem;font-weight:700;color:#5b6b78;background:#eef2f5;border-radius:999px;padding:.1rem .45rem}
+.pls.veel .pb{margin:0;flex-wrap:nowrap;gap:.2rem}.pls.veel .pb .eb{min-width:1.25rem;height:1.2rem;padding:0 .3rem;font-size:.75rem}.pls.veel{width:23rem}.pls.veel .pn{min-width:4.5rem}.pls.veel .pb .gb,.pls.veel .pb.leeg{display:none}
+.lbl .heer{margin-left:.35rem;padding:0 .45rem;border-radius:999px;background:#fff;color:var(--c);font-weight:800}
 .ps .star{color:#c98a00;font-weight:700;font-size:1.15rem}
 .msgbar{position:absolute;left:50%;bottom:1.3rem;transform:translateX(-50%);max-width:70vw;background:rgba(8,40,55,.78);color:#fff;border-radius:999px;padding:.5rem 1.4rem;font-size:1.3rem;font-weight:500;text-align:center}
 .lbl{position:absolute;transform:translate(-50%,-50%);padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.85);font-weight:700;font-size:1.05rem;color:var(--ink);white-space:nowrap}
@@ -682,7 +689,7 @@ cv.addEventListener('pointermove',e=>{if(drag)userAz=drag.az-(e.clientX-drag.x)*
 const end=()=>{drag=null;cv.style.cursor='grab';};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
-const lbls=ISL.map(s=>{const e=document.createElement('span');e.className='lbl';e.textContent=s.n;hud.appendChild(e);return {e,p:V(s.x,.9,s.z+s.r*1.0)};});
+const lbls=ISL.map(s=>{const e=document.createElement('span');e.className='lbl';e.textContent=s.n;hud.appendChild(e);return {e,n:s.n,p:V(s.x,.9,s.z+s.r*1.0)};});
 
 // ---------- geluid: alles gemaakt met de Web Audio API, zonder geluidsbestanden ----------
 const AC=window.AudioContext||window.webkitAudioContext;
@@ -869,7 +876,7 @@ for(const [n,[i0,i1]] of Object.entries(GROEP)){
   const pier=new THREE.Group();pier.position.copy(van).addScaledVector(dir,(VK?1.1:.6)+len/2);pier.rotation.y=Math.atan2(-dir.z,dir.x);S.add(pier);
   mk(new THREE.BoxGeometry(len,.07,.5),pierM,0,.2,0,pier);
   for(let k=0;k<=Math.floor(len/.8);k++)for(const sz of [-.22,.22])mk(new THREE.CylinderGeometry(.04,.04,.45,8),barM,-len/2+.1+k*.8,.02,sz,pier);
-  const l=lbls.find(x=>x.e.textContent===n);if(l)l.p=van.clone().addScaledVector(dir,(VK?1.1:.6)+len*.55).setY(.75);
+  const l=lbls.find(x=>x.n===n);if(l)l.p=van.clone().addScaledVector(dir,(VK?1.1:.6)+len*.55).setY(.75);
 }
 const bordTex={};
 for(const [n,e] of Object.entries(EIL))bordTex[n]=canvasTex(256,144,(x,w,h)=>{
@@ -887,7 +894,7 @@ tiles.forEach((t,i)=>{
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bordTex[n],transparent:true,fog:false}));
   sp.scale.set(.56*TS,.315*TS,1);sp.position.set(0,.42+.1*(TS-1),0);sp.renderOrder=3;t.g.add(sp);t.bord=sp;
 });
-lbls.forEach(l=>{const e=EIL[l.e.textContent];if(e){l.e.style.background=e.css;l.e.style.color='#fff';l.e.style.boxShadow='0 3px 0 rgba(0,0,0,.25)';}});
+lbls.forEach(l=>{const e=EIL[l.n];if(e){l.e.style.background=e.css;l.e.style.color='#fff';l.e.style.boxShadow='0 3px 0 rgba(0,0,0,.25)';}});
 function dropFlag(i){const t=tiles[i];if(!t.fg)return;for(let k=flags.length-1;k>=0;k--)if(flags[k].m.parent===t.fg)flags.splice(k,1);t.g.remove(t.fg);t.fg=null;}
 // Haven: steiger met een wit pakhuisje met een pannendak.
 // Fort: steiger met een stenen toren met kantelen en een vlag van de eigenaar.
@@ -922,8 +929,8 @@ const shG=new THREE.SphereGeometry(.78,28,14,0,Math.PI*2,0,Math.PI/2);
 const shM=new THREE.MeshStandardMaterial({color:0x9fe0ff,emissive:L(0x3aa0ff),emissiveIntensity:.6,transparent:true,opacity:.22,depthWrite:false,roughness:.2});
 function setShield(i,on){const t=tiles[i];if(on&&!t.sh){t.sh=new THREE.Mesh(shG,shM);t.sh.position.y=.1;t.g.add(t.sh);}else if(!on&&t.sh){t.g.remove(t.sh);t.sh=null;}}
 // Tolbordje op gekocht water: wat je moet betalen als je hier landt.
-function zetTolBord(i,tekst,kleur){const t=tiles[i];const k=tekst&&tekst+kleur;if(t.tolKey===k)return;t.tolKey=k;
-  if(t.tolBord){t.g.remove(t.tolBord);t.tolBord=null;}if(!tekst)return;t.tolBord=zetBord(t.g,tekstBord(tekst,kleur,null,null,tekst.length>8?400:300),t.niveau?(VK?2.05:1.55):1.2,.32);}
+function zetTolBord(i,tekst,kleur,bg,fg){const t=tiles[i];const k=tekst&&tekst+kleur+bg;if(t.tolKey===k)return;t.tolKey=k;
+  if(t.tolBord){t.g.remove(t.tolBord);t.tolBord=null;}if(!tekst)return;t.tolBord=zetBord(t.g,tekstBord(tekst,kleur,bg,fg,tekst.length>12?460:tekst.length>8?400:300),t.niveau?(VK?2.05:1.55):1.2,.32);}
 const plunderTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1d1d22';x.beginPath();x.arc(64,64,58,0,Math.PI*2);x.fill();
   x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(30,92);x.lineTo(98,40);x.moveTo(30,40);x.lineTo(98,92);x.stroke();
   x.fillStyle='#fff';x.beginPath();x.arc(64,52,24,0,Math.PI*2);x.fill();x.fillRect(50,62,28,18);
@@ -1046,11 +1053,24 @@ function dieHTML(n){return Array.from({length:9},(_,i)=>`<span class="${PIPS[n].
 let APPS='iPad of iPhone';
 const appVan=p=>(p&&p.apparaat)||'iPad of iPhone';
 function appsVan(ps){const a=[];ps.forEach(p=>{if(!a.includes(appVan(p)))a.push(appVan(p));});return a.join(' of ')||'iPad of iPhone';}
+// Wat heeft iemand? Per eiland een bolletje in de eilandkleur met het aantal vakjes (kroon = Eilandheer),
+// en het aantal havens en forten.
+function bezitHTML(s,pid){if(s.fase==='lobby')return '';const niv=s.niveau||3;let h='',hv=0,ft=0;
+  for(const e in GROEP){const[a,b]=GROEP[e];let n=0;for(let i=a;i<=b;i++){const v=s.vakjes[i];if(v.eigenaar===pid){n++;if(v.niveau===1)hv++;if(v.niveau===2)ft++;}}
+    if(n)h+=`<span class="eb${heerVan(s.vakjes,e,niv)===pid?' heer':''}" style="--e:${EIL[e].css}" title="${e}">${heerVan(s.vakjes,e,niv)===pid?'♛ ':''}${n}</span>`;}
+  if(!h)return '<div class="pb leeg">nog geen vakjes</div>';
+  if(hv)h+=`<span class="gb">${hv} haven${hv>1?'s':''}</span>`;if(ft)h+=`<span class="gb">${ft} fort${ft>1?'en':''}</span>`;
+  return `<div class="pb">${h}</div>`;}
+// Eilandlabel toont de Eilandheer met een kroon
+function eilandHeren(s){for(const l of lbls){const e=l.n;if(!GROEP[e])continue;const h=s.fase==='lobby'?null:heerVan(s.vakjes,e,s.niveau||3),p=h&&P(s,h);
+  const k=p?e+'|'+p.naam:e;if(l.k===k)continue;l.k=k;
+  l.e.innerHTML=p?`${e} <span class="heer" style="--c:${KCSS[p.kleur]}">♛ ${esc(p.naam)}</span>`:e;}}
 function renderPlayers(s){
   $('pls').classList.toggle('veel',s.spelers.length>4);
   $('pls').innerHTML=s.fase==='lobby'?'':s.spelers.map(p=>`<div class="pc${p.pid===s.beurt?' on':''}${p.online?'':' off'}" style="--c:${KCSS[p.kleur]}">
     <div class="pn"><b>${esc(p.naam)}</b>${s.koploper===p.pid?'<em>Koploper</em>':''}<span class="app">${p.online?esc(p.apparaat||''):'niet verbonden'}</span></div>
-    <div class="ps"><span class="star">${STAR}${p.sterren}</span><span>${COIN}${p.goud}</span>${(s.niveau||3)>=2?`<span>${CREW}${p.bemanning}</span>`:''}</div></div>`).join('');
+    <div class="ps"><span class="star">${STAR}${p.sterren}</span><span>${COIN}${p.goud}</span>${(s.niveau||3)>=2?`<span>${CREW}${p.bemanning}</span>`:''}</div>${bezitHTML(s,p.pid)}</div>`).join('');
+  eilandHeren(s);
 }
 function renderLobby(s){
   $('lobby').classList.toggle('on',s.fase==='lobby');
@@ -1172,8 +1192,9 @@ function tolBordjes(s,kl){
   s.vakjes.forEach((v,i)=>{const e=eilVan(i);if(!e)return;
     if(!v.eigenaar){zetTolBord(i,null);zetPlunder(i,null);return;}
     let t=EIL[e].tol*[1,2,3][v.niveau];const heer=(s.niveau||3)>=2&&tel[e+'|'+v.eigenaar]>=3;if(heer)t*=2;
-    const wat=['','Haven · ','Fort · '][v.niveau];
-    zetTolBord(i,`${wat}tol ${t}`,KCSS[kl[v.eigenaar]]||'#888');
+    // naam van de eigenaar op een bordje in diens kleur (haven of fort zie je aan het gebouwtje)
+    const p=P(s,v.eigenaar),kc=KCSS[kl[v.eigenaar]]||'#888',licht=kl[v.eigenaar]==='geel';
+    zetTolBord(i,`${p?p.naam:'?'} · tol ${t}`,licht?'#8a6a00':'#fff',kc,licht?'#2a2000':'#fff');
     zetPlunder(i,v.geplunderd?kl[v.geplunderd]||null:null);});
 }
 // gebeurtenissen één voor één afspelen
