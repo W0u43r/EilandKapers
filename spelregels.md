@@ -10,7 +10,7 @@ De spelleider kiest in de lobby een niveau. Begin met Scheepsmaatje en ga een ni
 |---|---|
 | **1 · Scheepsmaatje** | Gooien, vakjes kopen, tol betalen, schatkist, storm en markt (Gunstige wind). Geen bemanning, zeeslagen, missies, havens, forts of kraken. |
 | **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), goud pakken of vakjes overnemen, Eilandheer, 2 geheime missies en de kraken-finale. |
-| **3 · Kapitein** | Alles: daarbij ook raden waar de aanval komt, zeemijnen, de koploper-premie en de inhaalhulp. |
+| **3 · Kapitein** | Alles: daarbij ook raden waar de aanval komt, de koploper-premie en de inhaalhulp. |
 
 Hieronder staat bij elke regel vanaf welk niveau hij meedoet. Staat er niets bij, dan hoort hij bij alle niveaus.
 
@@ -38,7 +38,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 - Heb je in een zeeslag **meer bemanning** dan je tegenstander, dan krijg je **+1**.
 - In de kraken-finale stuur je bemanning op de kraken af.
 - Aan het eind is elke **2 bemanning 1 ster** waard.
-- Je krijgt bemanning op de markt (30 goud per matroos) en soms uit de schatkist. Je verliest bemanning in de storm, bij een verloren zeeslag en op een zeemijn.
+- Je krijgt bemanning op de markt (30 goud per matroos) en soms uit de schatkist. Je verliest bemanning in de storm, en bij een verloren zeeslag.
 
 ## Het bord
 
@@ -65,7 +65,7 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
    - **Water van een ander**: betaal tol. *(Vanaf Stuurman)* of **val aan**.
    - **Schatkist**: trek een kaart.
    - **Storm**: 40 goud betalen. *(Vanaf Stuurman)* of 1 bemanningslid verliezen.
-   - **Markt**: *(Scheepsmaatje)* Gunstige wind (40 goud). *(Vanaf Stuurman)* matrozen (30 goud per stuk). *(Kapitein)* Zeemijn (50 goud).
+   - **Markt**: *(Scheepsmaatje)* Gunstige wind (40 goud). *(Vanaf Stuurman)* matrozen (30 goud per stuk) en een Kanonskogel (60 goud).
 
 ## Zeeslag *(vanaf Stuurman)*
 
@@ -101,14 +101,13 @@ Heb je 3 of meer vakjes bij hetzelfde eiland, dan ben je daar **Eilandheer**: du
 
 ## Schatkistkaarten
 
-Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp) en *(Kapitein)* **Zeemijn**.
+Gouden munten (+40), Piratenbuit (+70), *(vanaf Stuurman)* Nieuwe matroos (+1 bemanning), Schatkaart (+1 ster), Lek in het schip (−30), en kaarten die je bewaart: **Gunstige wind** (kies zelf je worp) en *(vanaf Stuurman)* **Kanonskogel**.
 
-## Zeemijnen *(Kapitein)*
+## Kanonskogels *(vanaf Stuurman)*
 
-- Een Zeemijn koop je op de markt (50 goud) of vind je in de schatkist.
-- Aan het begin van je beurt, voor je gooit, tik je op de kaart. Je iPad of iPhone laat dan een kaartje van het bord zien. Tik op een van je **eigen vakjes**: daar ligt de mijn verstopt. Alleen jij ziet waar.
-- Landt een andere speler op dat vakje, dan ontploft de mijn: die verliest **1 bemanningslid en 30 goud**. Daarna is de mijn weg.
-- Wordt je vakje veroverd, dan verdwijnt de mijn die er lag.
+- Een Kanonskogel koop je op de markt (60 goud) of vind je in de schatkist. Je mag er meer bewaren.
+- Land je op het water van een ander, dan krijg je op je iPad of iPhone een extra knop: **Val aan met kanonskogel**. Dan krijg je **+2** in die zeeslag. De kogel is daarna op, ook als je verliest.
+- Je kiest zelf of je hem inzet; met een gewone aanval bewaar je hem.
 
 ## Inhaalhulp *(Kapitein)*
 

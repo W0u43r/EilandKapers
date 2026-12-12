@@ -60,6 +60,6 @@ Testen met meerdere spelers op één computer kan door achter het spelersadres e
 - 12, 20, 30 of 40 rondes, en de spelleider kan tijdens het spel verlengen. Wie de meeste sterren heeft, wint.
 - Niemand valt af; wie de minste sterren heeft, mag elke beurt één keer opnieuw gooien.
 - Wie een zeeslag wint, kiest: goud pakken of het vakje overnemen (en betalen). Staat er een haven of fort, dan schiet je dat eerst kapot. Verlies je, dan betaal je dubbele tol.
-- Geheim op je iPad of iPhone: je 2 missies, je kaarten, waar je in de zeeslag aanvalt of verdedigt (voorkant, midden, achterkant) en waar je zeemijnen liggen.
+- Geheim op je iPad of iPhone: je 2 missies, je kaarten, waar je in de zeeslag aanvalt of verdedigt (voorkant, midden, achterkant).
 - In de zeeslag gooien aanvaller en verdediger allebei zelf op hun iPad of iPhone.
 - Finale: de kraken valt aan en iedereen verdedigt samen.
