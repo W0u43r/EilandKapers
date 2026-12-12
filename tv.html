@@ -863,7 +863,8 @@ const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" 
 const CREW='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="#33505b"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="#33505b"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Leestijd: elke melding blijft minstens 1,2 s plus 60 ms per letter staan voordat het volgende gebeurt.
-let leesTot=0;const LEES=t=>1200+String(t||'').length*60;
+// leestijd per melding: kort genoeg om door te spelen, lang genoeg om te lezen (hoogstens 5 s)
+let leesTot=0;const LEES=t=>Math.min(5000,900+String(t||'').length*45);
 const msg=t=>{if($('msg').textContent!==t)leesTot=Math.max(leesTot,performance.now()+LEES(t));$('msg').textContent=t;};
 function banner(txt,col,klein){const el=$('ban');el.textContent=txt;el.style.setProperty('--bc',col||'#4a1a7a');el.classList.toggle('klein',!!klein);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
 function nearIsland(i){const t=tiles[i];let best=ISL[0],bd=1e9;for(const s of ISL){const d=Math.hypot(s.x-t.x,s.z-t.z);if(d<bd){bd=d;best=s;}}return best;}
@@ -1105,7 +1106,7 @@ function regelsVoor(n){
   const beurt=['Een beurt',`<ul><li><b>Gooi</b> op je ${APPS} en vaar zoveel vakjes vooruit.</li><li>Vaar je langs de <b>Thuishaven</b>: <b>+100 goud</b>. Precies erop landen: nog eens +100.</li><li><b>Vrij water</b>: kopen of doorvaren. Het bordje laat de prijs zien.</li>${n>=2?'<li><b>Je eigen water</b>: bouw een <b>haven</b> en later een <b>fort</b>. Dan wordt de tol hoger.</li><li><b>Water van een ander</b>: betaal tol, of <b>val aan</b>! Het bordje laat de tol zien.</li>':'<li><b>Water van een ander</b>: betaal de tol op het bordje aan de eigenaar.</li>'}${n>=3?'<li>Heb je de <b>minste sterren</b>? Dan mag je elke beurt één keer opnieuw gooien.</li>':''}</ul>`];
   const markt=n>=3?'koop matrozen of een Zeemijn':n>=2?'koop matrozen':'koop een Gunstige wind';
   const eil=['De eilanden',`${EILANDTABEL}<ul><li>Elk eiland heeft een groepje van 5 vakjes in zijn eigen kleur, met een steiger ernaartoe.</li><li><b>Schatkist</b> (3 keer): trek een kaart. <b>Storm</b>: ${n>=2?'betaal 40 goud of verlies 1 matroos':'betaal 40 goud'}. <b>Markt</b>: ${markt}.</li>${n>=2?'<li>Heb je 3 vakjes bij één eiland? Dan ben je <b>Eilandheer</b>: dubbele tol en +2 sterren.</li>':''}</ul>`];
-  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je ${APPS}: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: niemand krijgt iets.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je ${APPS}. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort, <b>+1</b> als de verdediger Eilandheer is van dat eiland.${n<3?' In 1 op de 3 gevechten staat de verdediger toevallig op de goede plek: <b>+2</b>.':''}</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
+  const slag=['De zeeslag',(n>=3?`<ul><li>Eerst kiezen jullie allebei <b>in het geheim</b> een plek op je ${APPS}: <b>voorkant</b>, <b>midden</b> of <b>achterkant</b>.</li><li>De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.</li><li><b>Goed geraden</b>: de verdediger krijgt +2. <b>Mis</b>: niemand krijgt iets.</li>`:`<ul><li>Land je op water van een ander, dan mag je <b>aanvallen</b> in plaats van tol betalen.</li>`)+`<li>${n>=3?'Dan gooien':'Jullie gooien'} <b>allebei zelf</b> op je ${APPS}. Extra: <b>+1</b> voor meer bemanning, <b>+1</b> voor een fort, <b>+1</b> als de verdediger Eilandheer is van dat eiland (alleen op een vakje zonder haven of fort, en niet bovenop de +2 voor de goede plek).${n<3?' In 1 op de 3 gevechten staat de verdediger toevallig op de goede plek: <b>+2</b>.':''}</li><li><b>Hoger dan de verdediger</b> = gewonnen. Gelijk = de verdediger wint.</li></ul>`];
   const plunder=['Winnen of verliezen',`<ul><li>Win je, dan <b>kies je</b> op je ${APPS}: <b>goud pakken</b> (2× de tol), of <b>het vakje overnemen</b> door de prijs aan de eigenaar te betalen.</li><li>Neem je een vakje met een haven of fort over, dan is dat kapot geschoten: een fort wordt een haven, een haven verdwijnt.</li><li>Verlies je: 1 matroos loopt <b>over naar de winnaar</b> en je betaalt toch de tol.</li><li>Je mag <b>altijd</b> aanvallen als je op het water van een ander landt.</li>${n>=3?'<li>Versla je de <b>koploper</b>, dan krijg je +1 ster extra.</li>':''}</ul>`];
   const kaarten=[n>=3?'Kaarten en zeemijnen':'De schatkist',`<ul><li>In de schatkist vind je goud${n>=2?', een matroos':''}, een ster of juist een lek in je schip.</li><li><b>Gunstige wind</b>: bewaar hem en kies later zelf wat je gooit.</li>${n>=3?'<li><b>Zeemijn</b>: leg hem voor je gooit in het geheim op een eigen vakje (tik het aan op de kaart op je iPad of iPhone). Landt een ander erop: <b>BOEM!</b> 1 matroos en 30 goud kwijt.</li>':''}</ul>`];
   const sterren=[n>=2?'Sterren tellen':'Wie wint er?',`<ul><li><b>1 ster</b> per vakje dat van jou is.</li>${n>=2?'<li>+1 voor een haven, +2 voor een fort.</li><li><b>+2</b> per eiland waar je Eilandheer bent.</li><li><b>+2</b> per gehaalde geheime missie.</li><li><b>1 ster per 2 bemanning</b> die je aan het eind nog hebt.</li>':''}<li>Losse sterren uit de schatkist${n>=3?' en de koploper-premie':''}.</li>${n>=2?'':'<li>Na de laatste ronde krijgt wie het meeste goud heeft nog <b>+2 sterren</b>.</li><li><b>De meeste sterren wint!</b> Gelijk? Dan wint wie het meeste goud heeft.</li>'}</ul>`];
@@ -1264,7 +1265,7 @@ async function handle(e,s){
   switch(e.type){
   case 'beurt':{const p=P(s,e.pid);$('lobby').classList.remove('on');speel('beurt');$('round').textContent=`Ronde ${e.ronde} van ${s.rondes}`;
     document.querySelectorAll('.pc').forEach(x=>x.classList.remove('on'));
-    home();banner(`${p.naam} is aan de beurt`,KCSS[p.kleur],true);msg(`${p.naam} is aan de beurt.`);await wait(600);break;}
+    home();banner(`${p.naam} is aan de beurt`,KCSS[p.kleur],true);await wait(600);break;}
   case 'worp':{const p=P(s,e.pid);msg(e.wind?`${p.naam} gebruikt Gunstige wind!`:`${p.naam} gooit…`);speel('worp');await rollDie(e.n);msg(`${p.naam} gooit ${e.n}.`);await wait(150);break;}
   case 'beweeg':await move(e.pid,e.van,e.stappen);break;
   case 'goud':{const pos=shipPos(e.pid);speel('munt',6);float('+'+e.bedrag,pos);burst(pos,10);msg(e.precies?`${P(s,e.pid).naam} landt precies in de Thuishaven: nog eens +${e.bedrag} goud!`:`${P(s,e.pid).naam} komt langs de Thuishaven: +${e.bedrag} goud.`);await wait(650);break;}
@@ -1352,11 +1353,11 @@ async function pump(){
   if(pumping)return;pumping=true;
   while(Q.length){
     const d=Q.shift(),ep=epoch;
-    for(const e of d.events){if(e.seq>laatsteSeq)laatsteSeq=e.seq;if(['worp','slagworp'].includes(e.type))leesTot=0;const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
+    for(const e of d.events){if(e.seq>laatsteSeq)laatsteSeq=e.seq;if(['worp','slagworp'].includes(e.type))leesTot=0;const r=e.type==='beurt'?0:leesTot-performance.now();if(r>0)await wait(Math.min(r,6000));try{await handle(e,d.staat);}catch(err){console.error(err);}if(ep!==epoch)break;}
     if(ep===epoch)apply(d.staat);
   }
   // alles laten zien: wacht nog tot de laatste melding gelezen is en meld dan de server dat de tv klaar is
-  const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,9000));
+  const r=leesTot-performance.now();if(r>0)await wait(Math.min(r,1500));
   pumping=false;
   if(Q.length)return pump();
   if(laatsteSeq>gemeldSeq){gemeldSeq=laatsteSeq;fetch('/actie',{method:'POST',body:JSON.stringify({pid:'tv',type:'tvklaar',seq:laatsteSeq})}).catch(()=>{});}

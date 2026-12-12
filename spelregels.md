@@ -73,10 +73,10 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
    - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: niemand krijgt iets.
    - *(Stuurman)* Daar wordt niet geraden: in 1 op de 3 gevechten staat de verdediger toevallig op de goede plek en krijgt hij **+2**.
-   - Zo wint de aanvaller 1 op de 3 gevechten (bij evenveel bemanning, zonder fort). Tegen een Eilandheer ongeveer 1 op de 5.
+   - Zo wint de aanvaller 1 op de 3 gevechten (bij evenveel bemanning, zonder fort). Tegen een Eilandheer op een vakje zonder haven of fort ongeveer 1 op de 4.
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
 2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
-3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** als de verdediger **Eilandheer** is van dat eiland.
+3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** als de verdediger **Eilandheer** is van dat eiland en er geen haven of fort op het vakje staat (niet bovenop de +2 voor de goede plek).
 4. **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
 5. De tv laat rustig zien hoe het optelt, wie er wint en wat er gebeurt.
 

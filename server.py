@@ -52,7 +52,8 @@ BEWAARKAARTEN = {'wind': 'Gunstige wind', 'mijn': 'Zeemijn'}
 # Zeeslag (Kapitein): raad waar de aanval komt. De aanvaller kiest in het geheim waar hij
 # aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: niemand iets. Op Stuurman staat de
 # verdediger in 1 op 3 gevechten toevallig op de goede plek (+2). Zo wint de aanvaller 1 op 3 (bij gelijke bemanning).
-# Is de verdediger Eilandheer van dat eiland, dan krijgt die nog +1: de aanvaller wint dan ongeveer 1 op 5.
+# Is de verdediger Eilandheer van dat eiland en staat er geen haven of fort, dan krijgt die +1 als hij niet al +2
+# kreeg voor de goede plek: de aanvaller wint dan ongeveer 1 op 4.
 PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
@@ -193,7 +194,7 @@ class Spel:
     def melding(self, tekst):
         # de tv laat elke melding even staan om te lezen (zie LEES in tv.html); zo lang wacht het spel ook
         if tekst and tekst != self.tekst:
-            self.bezig_tot = max(self.bezig_tot, time.time()) + (1200 + 60 * len(tekst)) / 1000.0
+            self.bezig_tot = max(self.bezig_tot, time.time()) + min(5000, 900 + 45 * len(tekst)) / 1000.0
         self.tekst = tekst
 
     def info(self, p, tekst, duur=2200):
@@ -840,7 +841,8 @@ class Spel:
             plus_d.append(('Meer bemanning', 1))
         if raad == 'd':
             plus_d.append(('Goed geraden' if self.niveau >= 3 else 'Op de goede plek', 2))
-        if self.eilandheer(eiland_van(i)) == q['pid']:
+        # Eilandheer op een vakje zonder haven of fort: +1, maar niet bovenop de +2 van de goede plek (aanvaller ~24%)
+        if self.eilandheer(eiland_van(i)) == q['pid'] and v['niveau'] == 0 and raad != 'd':
             plus_d.append(('Eilandheer', 1))
         ta = a + sum(n for _, n in plus_a)
         td = d + sum(n for _, n in plus_d)
