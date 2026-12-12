@@ -38,7 +38,8 @@ RONDES_MAX = 60
 NT = 26
 SPECIAAL = {0: 'haven', 6: 'schat', 12: 'storm', 13: 'schat', 19: 'markt', 25: 'schat'}
 GROEPEN = {'Palmeiland': range(1, 6), 'Spookeiland': range(7, 12), 'Vulkaaneiland': range(14, 19), 'IJseiland': range(20, 25)}
-HAVEN_GOUD = 100  # langs de Thuishaven, en nog eens zoveel als je er precies op landt
+HAVEN_GOUD = 200  # langs de Thuishaven; land je er precies op, dan in één keer het dubbele
+START_GOUD = 400
 KAARTEN = [  # id, naam, uitleg, gewicht
     ('munten', 'Gouden munten', '+40 goud', 3),
     ('buit', 'Piratenbuit', '+70 goud', 2),
@@ -165,7 +166,7 @@ class Spel:
             self.reset_speler(p)
 
     def reset_speler(self, p):
-        p.update(goud=300, bemanning=4, pos=0, kaarten=[], missies=[], kisten=0,
+        p.update(goud=START_GOUD, bemanning=4, pos=0, kaarten=[], missies=[], kisten=0,
                  bonus=0, bron={}, slagen=0, langs=0, herworp=False, laatste_aanval=None)
 
     def speler(self, pid):
@@ -529,9 +530,10 @@ class Spel:
         p['pos'] = (van + n) % NT
         self.ev('beweeg', duur=n * DUUR['stap'] + 400, pid=p['pid'], van=van, stappen=n)
         if langs:
-            p['goud'] += HAVEN_GOUD
             p['langs'] += 1
-            self.ev('goud', pid=p['pid'], bedrag=HAVEN_GOUD, vakje=0)
+            if p['pos'] != 0:  # precies erop landen: dan krijg je alles in één keer bij het landen
+                p['goud'] += HAVEN_GOUD
+                self.ev('goud', pid=p['pid'], bedrag=HAVEN_GOUD, vakje=0)
         self.land(p)
 
     def land(self, p):
@@ -539,9 +541,9 @@ class Spel:
         soort = SPECIAAL.get(i)
         naam = p['naam']
         if soort == 'haven':
-            p['goud'] += HAVEN_GOUD
-            self.ev('goud', pid=p['pid'], bedrag=HAVEN_GOUD, vakje=0, precies=True)
-            self.melding(f'{naam} landt precies in de Thuishaven: nog eens +{HAVEN_GOUD} goud!')
+            p['goud'] += 2 * HAVEN_GOUD
+            self.ev('goud', pid=p['pid'], bedrag=2 * HAVEN_GOUD, vakje=0, precies=True)
+            self.melding(f'{naam} landt precies in de Thuishaven: +{2 * HAVEN_GOUD} goud!')
             return self.einde_beurt()
         if soort == 'schat':
             return self.trek_kaart(p)
@@ -849,8 +851,9 @@ class Spel:
         if ta > td:
             p['slagen'] += 1
             uitkomst = 'gewonnen'
-            t = f"{p['naam']} wint de zeeslag! Kies op je {self.app(p)}: goud pakken of het vakje overnemen."
-            gevolgen.append(f"{p['naam']} wint en mag kiezen: goud pakken of het vakje overnemen")
+            ander = {0: 'het vakje overnemen', 1: 'de haven kapot schieten', 2: 'het fort kapot schieten'}[v['niveau']]
+            t = f"{p['naam']} wint de zeeslag! Kies op je {self.app(p)}: goud pakken of {ander}."
+            gevolgen.append(f"{p['naam']} wint en mag kiezen: goud pakken of {ander}")
             if was_koploper:
                 self.geef_bonus(p, 1, 'premie')
                 t += ' Premie op de koploper: +1 ster!'
@@ -861,16 +864,16 @@ class Spel:
             if overloper:  # het bemanningslid loopt over naar de winnaar
                 q['bemanning'] = min(MAX_BEMANNING, q['bemanning'] + 1)
             uitkomst = 'verloren'
-            b = min(self.tol(i), p['goud'])
+            b = min(2 * self.tol(i), p['goud'])  # verloren aanval: dubbele tol
             p['goud'] -= b
             q['goud'] += b
             buit = b
             if overloper:
-                t = f"{q['naam']} slaat de aanval af! Een matroos van {p['naam']} gaat over naar {q['naam']}, en {p['naam']} betaalt {b} tol."
+                t = f"{q['naam']} slaat de aanval af! Een matroos van {p['naam']} gaat over naar {q['naam']}, en {p['naam']} betaalt dubbele tol: {b} goud."
                 gevolgen.append(f"1 matroos van {p['naam']} gaat over naar {q['naam']}")
             else:
-                t = f"{q['naam']} slaat de aanval af! {p['naam']} betaalt {b} tol."
-            gevolgen.append(f"{p['naam']} betaalt toch {b} tol aan {q['naam']}")
+                t = f"{q['naam']} slaat de aanval af! {p['naam']} betaalt dubbele tol: {b} goud."
+            gevolgen.append(f"{p['naam']} betaalt dubbele tol: {b} goud aan {q['naam']}")
             if ta == td:
                 gevolgen.insert(0, 'Gelijk: de verdediger wint')
         self.ev('slag', duur=DUUR['slag'] + 1300 * len(gevolgen), aanvaller=p['pid'], verdediger=q['pid'], vakje=i,
@@ -888,13 +891,18 @@ class Spel:
         goud = min(q['goud'], basistol * 2)
         self.buit = {'q': q['pid'], 'i': i, 'goud': goud, 'prijs': prijs}
         v = self.vakjes[i]
-        kapot = {2: ' (het fort wordt een haven)', 1: ' (de haven gaat kapot)'}.get(v['niveau'], '')
         opties = [('goud', f'Pak {goud} goud van {q["naam"]}')]
-        if p['goud'] >= prijs:
-            opties.append(('neem', f'Neem het vakje over voor {prijs} goud{kapot}'))
-        tekst = f"Je wint! Pak {goud} goud, of neem het vakje over door {prijs} goud aan {q['naam']} te betalen."
-        if p['goud'] < prijs:
-            tekst = f"Je wint! Pak {goud} goud. (Overnemen kost {prijs} goud, dat heb je niet.)"
+        if v['niveau']:
+            # Staat er een haven of fort? Dan schiet je die eerst kapot; het vakje blijft (nog) van de ander.
+            wat = 'het fort' if v['niveau'] == 2 else 'de haven'
+            opties.append(('kapot', f'Schiet {wat} kapot' + (' (wordt een haven)' if v['niveau'] == 2 else '')))
+            tekst = f"Je wint! Pak {goud} goud, of schiet {wat} van {q['naam']} kapot."
+        else:
+            if p['goud'] >= prijs:
+                opties.append(('neem', f'Neem het vakje over voor {prijs} goud'))
+            tekst = f"Je wint! Pak {goud} goud, of neem het vakje over door {prijs} goud aan {q['naam']} te betalen."
+            if p['goud'] < prijs:
+                tekst = f"Je wint! Pak {goud} goud. (Overnemen kost {prijs} goud, dat heb je niet.)"
         self.fase = 'keuze'
         self.keuze = {'soort': 'buit', 'tekst': tekst, 'opties': [{'id': a, 'label': b} for a, b in opties]}
 
@@ -902,15 +910,18 @@ class Spel:
         b, self.buit = self.buit, None
         q, i = self.speler(b['q']), b['i']
         v = self.vakjes[i]
-        if oid == 'neem' and p['goud'] >= b['prijs']:
+        if oid == 'kapot' and v['niveau']:
+            v['niveau'] -= 1
+            self.ev('buit', pid=p['pid'], van=q['pid'], vakje=i, wat='kapot', niveau=v['niveau'], goud=0)
+            self.melding(f"{p['naam']} schiet {'het fort van ' + q['naam'] + ' kapot: het is nu een haven' if v['niveau'] == 1 else 'de haven van ' + q['naam'] + ' kapot'}!")
+        elif oid == 'neem' and v['niveau'] == 0 and p['goud'] >= b['prijs']:
             oud = v['niveau']
             p['goud'] -= b['prijs']
             q['goud'] += b['prijs']
-            v.update(eigenaar=p['pid'], niveau=max(0, oud - 1), geplunderd=None, schild=False)
+            v.update(eigenaar=p['pid'], niveau=0, geplunderd=None, schild=False)
             self.mijnen.pop(i, None)
-            extra = {2: ' Het fort is nu een haven.', 1: ' De haven is kapot.'}.get(oud, '')
             self.ev('buit', pid=p['pid'], van=q['pid'], vakje=i, wat='neem', goud=b['prijs'])
-            self.melding(f"{p['naam']} neemt het water van {q['naam']} over en betaalt {b['prijs']} goud.{extra}")
+            self.melding(f"{p['naam']} neemt het water van {q['naam']} over en betaalt {b['prijs']} goud.")
         else:
             g = min(q['goud'], b['goud'])
             q['goud'] -= g

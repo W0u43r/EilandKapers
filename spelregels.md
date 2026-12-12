@@ -23,7 +23,7 @@ Verzamel de meeste **sterren** voor de laatste ronde voorbij is. Niemand valt af
 - **Tussenstand:** na elke 10 rondes laat de tv zien hoe iedereen ervoor staat: sterren, goud, bemanning en vakjes per eiland.
 - **Wie begint?** Bij de start gooit iedereen op de tv een dobbelsteen. Wie het hoogst gooit, begint. Bij gelijk gooien alleen de hoogsten nog een keer.
 
-- Iedereen start in de **Thuishaven** met **300 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 12).
+- Iedereen start in de **Thuishaven** met **400 goud**. *(Vanaf Stuurman)* ook met **4 bemanningsleden** (maximaal 12).
 - *(vanaf Stuurman)* Iedereen krijgt **2 geheime missies** op de eigen iPad of iPhone.
 - De eerste speler die meedoet, is de **spelleider**. Die kiest het niveau en het aantal rondes (12, 20, 30 of 40; met 2 spelers raden we 30 aan, met 3 spelers 20 en met 4 spelers 12) en start het spel.
 - Tijdens het spel staan de knoppen van de spelleider achter één knop **Spelleider** op de iPad of iPhone:
@@ -58,7 +58,7 @@ Ben je Eilandheer, dan is de tol dubbel. Tussen de groepjes liggen de speciale v
 De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de kleur van de speler.
 
 1. **Gooi** de dobbelsteen en vaar zoveel vakjes vooruit.
-2. Kom je **langs de Thuishaven**: **+100 goud**. Land je er precies op: nog eens +100.
+2. Kom je **langs de Thuishaven**: **+200 goud**. Land je er precies op: in één keer **+400 goud**.
 3. Doe wat het vakje zegt:
    - **Vrij water**: kopen of doorvaren.
    - *(vanaf Stuurman)* **Je eigen water**: bouw een **haven** (halve prijs, tol ×2) en later een **fort** (volle prijs, tol ×3).
@@ -84,8 +84,9 @@ Wat er gebeurt:
 
 - Win je, dan **kies je** op je iPad of iPhone:
   - **Goud pakken**: je pakt 2× de basistol van de eigenaar.
-  - **Het vakje overnemen**: je betaalt de prijs van het vakje aan de eigenaar, en het is van jou. Stond er een fort, dan wordt dat een haven; een haven gaat kapot.
-- Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 12 hebben) en je betaalt toch de tol.
+  - **Het vakje overnemen**: je betaalt de prijs van het vakje aan de eigenaar, en het is van jou. Dat kan alleen bij een vakje zonder haven of fort.
+  - Staat er een **haven of fort**, dan kies je in plaats van overnemen: **kapot schieten**. Een fort wordt een haven, een haven verdwijnt. Het vakje blijft van de eigenaar.
+- Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 12 hebben) en je betaalt **dubbele tol**.
 - Je mag **altijd** aanvallen als je op het water van een ander landt, ook zonder bemanning en ook als je die speler net al aanviel.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
 
