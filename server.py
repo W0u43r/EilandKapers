@@ -50,8 +50,9 @@ KAARTEN = [  # id, naam, uitleg, gewicht
 ]
 BEWAARKAARTEN = {'wind': 'Gunstige wind', 'mijn': 'Zeemijn'}
 # Zeeslag (Kapitein): raad waar de aanval komt. De aanvaller kiest in het geheim waar hij
-# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: aanvaller +1. Zo wint de aanvaller ongeveer 44%
-# (bij gelijke bemanning). Op Stuurman wordt niet geraden: dan wint de aanvaller ongeveer 42%.
+# aanvalt, de verdediger waar hij verdedigt. Goed geraden: verdediger +2, mis: niemand iets. Op Stuurman staat de
+# verdediger in 1 op 3 gevechten toevallig op de goede plek (+2). Zo wint de aanvaller 1 op 3 (bij gelijke bemanning).
+# Is de verdediger Eilandheer van dat eiland, dan krijgt die nog +1: de aanvaller wint dan ongeveer 1 op 5.
 PLEKKEN = {'voor': 'Voorkant', 'midden': 'Midden', 'achter': 'Achterkant'}
 RAAD_TIJD = 30   # seconden om te kiezen; daarna kiest het spel
 WORP_TIJD = 20   # seconden om te gooien; daarna gooit het spel
@@ -76,7 +77,7 @@ MISSIES = [
     ('haven3', 'Kom 3 keer langs de thuishaven'),
     ('ijs2', 'Bezit 2 vakjes bij IJseiland'),
 ]
-DUUR = {  # milliseconden die de tv nodig heeft voor een animatie
+DUUR = {'buit': 2600,   # milliseconden die de tv nodig heeft voor een animatie
     'beurt': 700, 'worp': 1150, 'stap': 280, 'goud': 800, 'koop': 800, 'bouw': 900,
     'tol': 1000, 'zeeslag': 2000, 'raden': 2400, 'slagworp': 1100, 'mijn': 1800, 'slag': 4200, 'kaart': 2900, 'storm': 1300, 'markt': 800, 'missie': 1500,
     'kraken': 3400, 'krakenuitslag': 5500, 'einde': 1500, 'tekst': 900,
@@ -149,6 +150,7 @@ class Spel:
         self.rondes = 12
         self.beurt = 0
         self.start_beurt = 0
+        self.buit = None
         self.keuze = None
         self.worp = 0
         self.kraken = None
@@ -623,6 +625,8 @@ class Spel:
             return self.beweeg(p, self.worp)
         if soort == 'storm':
             return self.kies_storm(p, oid)
+        if soort == 'buit':
+            return self.kies_buit(p, oid)
         if soort == 'markt':
             if oid == 'm1':
                 p['goud'] -= 30
@@ -735,7 +739,7 @@ class Spel:
         raden = self.niveau >= 3
         self.slag = {'nr': self.slag_nr, 'a': p['pid'], 'd': q['pid'], 'vakje': i,
                      'stap': 'raden' if raden else 'gooien', 'keuze': {}, 'worp': {},
-                     'raad': None}
+                     'raad': None if raden else ('d' if random.random() < 1 / 3 else None)}
         self.fase = 'zeeslag'
         self.ev('zeeslag', aanvaller=p['pid'], verdediger=q['pid'], vakje=i, raden=raden)
         if raden:
@@ -785,7 +789,7 @@ class Spel:
         if t['raad'] == 'd':
             self.melding(f"{d['naam']} raadt goed: de aanval komt aan de {PLEKKEN[ka].lower()}! {d['naam']} krijgt +2. Gooi allebei!")
         else:
-            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. Mis geraden: {a['naam']} krijgt +1. Gooi allebei!")
+            self.melding(f"{a['naam']} valt aan de {PLEKKEN[ka].lower()} aan, {d['naam']} verdedigt de {PLEKKEN[kd].lower()}. Mis geraden, niemand krijgt iets. Gooi allebei!")
         self.zet_wekker()
 
     def slag_gooi(self, p):
@@ -834,36 +838,19 @@ class Spel:
             plus_a.append(('Meer bemanning', 1))
         elif q['bemanning'] > p['bemanning']:
             plus_d.append(('Meer bemanning', 1))
-        if raad == 'a':
-            plus_a.append(('Goed aangevallen', 1))
-        elif raad == 'd':
-            plus_d.append(('Goed geraden', 2))
+        if raad == 'd':
+            plus_d.append(('Goed geraden' if self.niveau >= 3 else 'Op de goede plek', 2))
+        if self.eilandheer(eiland_van(i)) == q['pid']:
+            plus_d.append(('Eilandheer', 1))
         ta = a + sum(n for _, n in plus_a)
         td = d + sum(n for _, n in plus_d)
         gevolgen = []
         buit = 0
         if ta > td:
             p['slagen'] += 1
-            if v['geplunderd'] == p['pid']:
-                oud = v['niveau']
-                v.update(eigenaar=p['pid'], niveau=max(0, oud - 1), geplunderd=None)
-                self.mijnen.pop(i, None)
-                uitkomst = 'verover'
-                t = f"{p['naam']} verovert het water van {q['naam']}!"
-                gevolgen.append(f"Het vakje is nu van {p['naam']}")
-                if oud == 2:
-                    gevolgen.append('Het fort is kapot geschoten: het wordt een haven')
-                elif oud == 1:
-                    gevolgen.append('De haven is kapot geschoten')
-            else:
-                buit = min(q['goud'], basistol * 2)
-                q['goud'] -= buit
-                p['goud'] += buit
-                v['geplunderd'] = p['pid']
-                uitkomst = 'plunder'
-                t = f"{p['naam']} plundert {q['naam']}: {buit} goud!"
-                gevolgen.append(f"{p['naam']} pakt {buit} goud van {q['naam']}")
-                gevolgen.append(f"Wint {p['naam']} hier later nog een keer, dan is het vakje van {p['naam']}")
+            uitkomst = 'gewonnen'
+            t = f"{p['naam']} wint de zeeslag! Kies op je {self.app(p)}: goud pakken of het vakje overnemen."
+            gevolgen.append(f"{p['naam']} wint en mag kiezen: goud pakken of het vakje overnemen")
             if was_koploper:
                 self.geef_bonus(p, 1, 'premie')
                 t += ' Premie op de koploper: +1 ster!'
@@ -891,6 +878,45 @@ class Spel:
                 a_plek=a_plek, d_plek=d_plek, uitkomst=uitkomst, buit=buit, gevolgen=gevolgen,
                 premie=was_koploper and uitkomst != 'verloren', stand=self.sterstand())
         self.melding(t)
+        if uitkomst == 'gewonnen':
+            return self.vraag_buit(p, q, i)
+        return self.einde_beurt()
+
+    def vraag_buit(self, p, q, i):
+        # De winnaar kiest: 2x de tol pakken, of het vakje overnemen door de prijs aan de eigenaar te betalen.
+        prijs, basistol = EILANDEN[eiland_van(i)]
+        goud = min(q['goud'], basistol * 2)
+        self.buit = {'q': q['pid'], 'i': i, 'goud': goud, 'prijs': prijs}
+        v = self.vakjes[i]
+        kapot = {2: ' (het fort wordt een haven)', 1: ' (de haven gaat kapot)'}.get(v['niveau'], '')
+        opties = [('goud', f'Pak {goud} goud van {q["naam"]}')]
+        if p['goud'] >= prijs:
+            opties.append(('neem', f'Neem het vakje over voor {prijs} goud{kapot}'))
+        tekst = f"Je wint! Pak {goud} goud, of neem het vakje over door {prijs} goud aan {q['naam']} te betalen."
+        if p['goud'] < prijs:
+            tekst = f"Je wint! Pak {goud} goud. (Overnemen kost {prijs} goud, dat heb je niet.)"
+        self.fase = 'keuze'
+        self.keuze = {'soort': 'buit', 'tekst': tekst, 'opties': [{'id': a, 'label': b} for a, b in opties]}
+
+    def kies_buit(self, p, oid):
+        b, self.buit = self.buit, None
+        q, i = self.speler(b['q']), b['i']
+        v = self.vakjes[i]
+        if oid == 'neem' and p['goud'] >= b['prijs']:
+            oud = v['niveau']
+            p['goud'] -= b['prijs']
+            q['goud'] += b['prijs']
+            v.update(eigenaar=p['pid'], niveau=max(0, oud - 1), geplunderd=None, schild=False)
+            self.mijnen.pop(i, None)
+            extra = {2: ' Het fort is nu een haven.', 1: ' De haven is kapot.'}.get(oud, '')
+            self.ev('buit', pid=p['pid'], van=q['pid'], vakje=i, wat='neem', goud=b['prijs'])
+            self.melding(f"{p['naam']} neemt het water van {q['naam']} over en betaalt {b['prijs']} goud.{extra}")
+        else:
+            g = min(q['goud'], b['goud'])
+            q['goud'] -= g
+            p['goud'] += g
+            self.ev('buit', pid=p['pid'], van=q['pid'], vakje=i, wat='goud', goud=g)
+            self.melding(f"{p['naam']} pakt {g} goud van {q['naam']}!")
         return self.einde_beurt()
 
     def einde_beurt(self):

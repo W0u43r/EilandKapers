@@ -9,7 +9,7 @@ De spelleider kiest in de lobby een niveau. Begin met Scheepsmaatje en ga een ni
 | Niveau | Wat zit erin |
 |---|---|
 | **1 · Scheepsmaatje** | Gooien, vakjes kopen, tol betalen, schatkist, storm en markt (Gunstige wind). Geen bemanning, zeeslagen, missies, havens, forts of kraken. |
-| **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), plunderen en veroveren, Eilandheer, 2 geheime missies en de kraken-finale. |
+| **2 · Stuurman** | Daarbij: bemanning, havens en forts, zeeslagen (zelf gooien), goud pakken of vakjes overnemen, Eilandheer, 2 geheime missies en de kraken-finale. |
 | **3 · Kapitein** | Alles: daarbij ook raden waar de aanval komt, zeemijnen, de koploper-premie en de inhaalhulp. |
 
 Hieronder staat bij elke regel vanaf welk niveau hij meedoet. Staat er niets bij, dan hoort hij bij alle niveaus.
@@ -71,18 +71,20 @@ De boot die aan de beurt is, heeft een gloeiende ring en een pijl erboven in de 
 
 1. *(Kapitein)* **Raad waar de aanval komt.** Aanvaller en verdediger kiezen in het geheim op hun iPad of iPhone een plek op het schip: **voorkant**, **midden** of **achterkant**.
    - De aanvaller kiest waar hij aanvalt, de verdediger waar hij verdedigt.
-   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: de aanvaller krijgt **+1**.
-   - Zo wint de aanvaller ongeveer 44 van de 100 gevechten. Op Stuurman wordt niet geraden: dan ongeveer 42 van de 100 (bij evenveel bemanning, zonder fort).
+   - **Goed geraden** (dezelfde plek): de verdediger krijgt **+2**. **Mis**: niemand krijgt iets.
+   - *(Stuurman)* Daar wordt niet geraden: in 1 op de 3 gevechten staat de verdediger toevallig op de goede plek en krijgt hij **+2**.
+   - Zo wint de aanvaller 1 op de 3 gevechten (bij evenveel bemanning, zonder fort). Tegen een Eilandheer ongeveer 1 op de 5.
    - Je hebt 30 seconden. Kies je niet, dan kiest het spel voor je.
 2. Daarna **gooien aanvaller en verdediger allebei zelf** op hun iPad of iPhone (20 seconden, anders gooit het spel).
-3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger).
+3. Extra punten: **+1** voor meer bemanning, **+1** voor een fort (verdediger), **+1** als de verdediger **Eilandheer** is van dat eiland.
 4. **Hoger dan de verdediger = gewonnen.** Gelijk telt voor de verdediger.
 5. De tv laat rustig zien hoe het optelt, wie er wint en wat er gebeurt.
 
 Wat er gebeurt:
 
-- Eerste overwinning op een vakje: je **plundert** (je pakt 2× de basistol). Er komt een **doodskop** in jouw kleur op het vakje.
-- Win je **bij een latere beurt** nog een keer op dat vakje: je **verovert** het. Een fort wordt dan een haven, een haven wordt weer gewoon water.
+- Win je, dan **kies je** op je iPad of iPhone:
+  - **Goud pakken**: je pakt 2× de basistol van de eigenaar.
+  - **Het vakje overnemen**: je betaalt de prijs van het vakje aan de eigenaar, en het is van jou. Stond er een fort, dan wordt dat een haven; een haven gaat kapot.
 - Verlies je: 1 matroos van jou loopt **over naar de winnaar** (die mag er hoogstens 12 hebben) en je betaalt toch de tol.
 - Je mag **altijd** aanvallen als je op het water van een ander landt, ook zonder bemanning en ook als je die speler net al aanviel.
 - *(Kapitein)* **Premie**: versla je de koploper, dan krijg je +1 ster.
