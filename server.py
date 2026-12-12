@@ -833,8 +833,6 @@ class Spel:
         basistol = EILANDEN[eiland_van(i)][1]
         was_koploper = self.niveau >= 3 and self.koploper() == q['pid']
         plus_a, plus_d = [], []  # (reden, punten) om op de tv te laten zien
-        if v['niveau'] == 2:
-            plus_d.append(('Fort', 1))
         if p['bemanning'] > q['bemanning']:
             plus_a.append(('Meer bemanning', 1))
         elif q['bemanning'] > p['bemanning']:
