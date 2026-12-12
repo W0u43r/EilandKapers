@@ -38,8 +38,9 @@ RONDES_MAX = 60
 NT = 26
 SPECIAAL = {0: 'haven', 6: 'schat', 12: 'storm', 13: 'schat', 19: 'markt', 25: 'schat'}
 GROEPEN = {'Palmeiland': range(1, 6), 'Spookeiland': range(7, 12), 'Vulkaaneiland': range(14, 19), 'IJseiland': range(20, 25)}
-HAVEN_GOUD = 200  # langs de Thuishaven; land je er precies op, dan in één keer het dubbele
-START_GOUD = 400
+HAVEN_GOUD = 200  # langs de Thuishaven
+PRECIES_GOUD = 300  # precies op de Thuishaven landen: in één keer
+START_GOUD = 300
 KAARTEN = [  # id, naam, uitleg, gewicht
     ('munten', 'Gouden munten', '+40 goud', 3),
     ('buit', 'Piratenbuit', '+70 goud', 2),
@@ -538,9 +539,9 @@ class Spel:
         soort = SPECIAAL.get(i)
         naam = p['naam']
         if soort == 'haven':
-            p['goud'] += 2 * HAVEN_GOUD
-            self.ev('goud', pid=p['pid'], bedrag=2 * HAVEN_GOUD, vakje=0, precies=True)
-            self.melding(f'{naam} landt precies in de Thuishaven: +{2 * HAVEN_GOUD} goud!')
+            p['goud'] += PRECIES_GOUD
+            self.ev('goud', pid=p['pid'], bedrag=PRECIES_GOUD, vakje=0, precies=True)
+            self.melding(f'{naam} landt precies in de Thuishaven: +{PRECIES_GOUD} goud!')
             return self.einde_beurt()
         if soort == 'schat':
             return self.trek_kaart(p)
@@ -591,10 +592,23 @@ class Spel:
         opties = [('tol', f'Betaal {t} tol')]
         reden = ''
         if self.niveau >= 2:  # vanaf Stuurman mag je altijd aanvallen
-            opties.append(('aanval', 'Val aan!'))
+            opties.append(('aanval', f'Val aan! ({self.winkans(p, eigenaar, i)}% kans)'))
             if 'kogel' in p['kaarten']:
-                opties.append(('kogel', 'Val aan met kanonskogel (+2)'))
+                opties.append(('kogel', f'Val aan met kanonskogel ({self.winkans(p, eigenaar, i, kogel=True)}% kans)'))
         return self.vraag(p, 'vijand', f"Water van {eigenaar['naam']} bij {eiland}.{reden}", opties)
+
+    def winkans(self, p, q, i, kogel=False):
+        """Kans in procenten dat aanvaller p wint, met dezelfde extra punten als in zeeslag().
+        De verdediger staat in 1 op 3 gevechten op de goede plek (Stuurman: toeval, Kapitein: raden)."""
+        v = self.vakjes[i]
+        a_plus = (1 if p['bemanning'] > q['bemanning'] else 0) + (2 if kogel else 0)
+        d_basis = 1 if q['bemanning'] > p['bemanning'] else 0
+        heer = self.eilandheer(eiland_van(i)) == q['pid'] and v['niveau'] == 0
+        w = 0
+        for goed in (True, False, False):
+            d_plus = d_basis + (2 if goed else (1 if heer else 0))
+            w += sum(1 for a in range(1, 7) for d in range(1, 7) if a + a_plus > d + d_plus)
+        return round(100 * w / 108)
 
     def vraag(self, p, soort, tekst, opties):
         self.fase = 'keuze'
